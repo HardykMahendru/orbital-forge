@@ -31,6 +31,10 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.fadeIn(240, 7, 11, 20);
     AudioSystem.ensureContext();
     AudioSystem.startBGM();
+    PlatformAdapter.setAdAudioHooks(
+      () => AudioSystem.ctx?.suspend().catch(() => {}),
+      () => { if (!SaveSystem.get().settings.muted) AudioSystem.ctx?.resume().catch(() => {}); }
+    );
 
     const { vertices, walls } = buildArenaWalls(ARENA.SIDES, ARENA.OUTER_RADIUS);
     this.arenaVertices = vertices;
@@ -158,6 +162,7 @@ export class GameScene extends Phaser.Scene {
     this.orbs = [];
     this.xpOrbs = [];
     this.lightningArcs = [];
+    this.activeRings = [];
     this.floatingTexts = [];
     this.pendingShots = 0;
     this.shotTimerMs = 0;
@@ -173,10 +178,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   clearDynamicVisuals() {
+    if (this.activeRings) {
+      this.activeRings.forEach((r) => {
+        this.tweens.killTweensOf(r);
+        this.ringPool.release(r);
+      });
+      this.activeRings = [];
+    }
     if (this.blocks) this.blocks.forEach((b) => b.label?.destroy());
     if (this.orbs) this.orbs.forEach((o) => this.orbPool.release(o.sprite));
     if (this.xpOrbs) this.xpOrbs.forEach((x) => this.xpPool.release(x.sprite));
     if (this.floatingTexts) this.floatingTexts.forEach((ft) => this.textPool.release(ft.text));
+    this.trailGraphics?.clear();
+    this.fxGraphics?.clear();
+    this.aimGraphics?.clear();
+    this.lightningArcs = [];
   }
 
   drawArenaBackdrop() {
@@ -355,7 +371,7 @@ export class GameScene extends Phaser.Scene {
     this.muteHudBtn.setColor(save.settings.muted ? '#ff2a85' : '#00f5a0');
 
     const xpRatio = Math.min(1, this.xp / this.xpNext);
-    this.xpBarFill.width = 460 * xpRatio;
+    this.xpBarFill.displayWidth = 460 * xpRatio;
 
     if (this.phase === 'AIMING') {
       this.actionBtn.setText(`ORBS: ${this.mods.orbCount}  •  DMG: ${Math.round(PHYSICS.BASE_ORB_DAMAGE * this.mods.damageMult)}  •  DRAG TO FIRE`);
@@ -629,7 +645,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    let breachedBlock = null;
+    const breachingBlocks = [];
     for (const b of this.blocks) {
       if (b.hp <= 0) continue;
       const step = b.chilled ? ARENA.ADVANCE_STEP * 0.5 : ARENA.ADVANCE_STEP;
@@ -640,15 +656,15 @@ export class GameScene extends Phaser.Scene {
       b.label?.setPosition(b.x, b.y);
 
       if (b.dist - b.halfW <= ARENA.CORE_SHIELD_RADIUS) {
-        breachedBlock = b;
+        breachingBlocks.push(b);
       }
     }
 
-    if (breachedBlock) {
+    if (breachingBlocks.length > 0) {
       if (this.shields > 0) {
         this.shields -= 1;
         this.drawShieldArcs();
-        this.triggerShieldShockwave(breachedBlock);
+        this.triggerShieldShockwave(breachingBlocks);
       } else {
         this.triggerGameOver();
         return;
@@ -687,13 +703,18 @@ export class GameScene extends Phaser.Scene {
       .setActive(true)
       .setVisible(true);
 
+    this.activeRings.push(ring);
     this.tweens.add({
       targets: ring,
       scale: maxScale,
       alpha: 0,
       duration: 320,
       ease: 'Cubic.easeOut',
-      onComplete: () => this.ringPool.release(ring)
+      onComplete: () => {
+        const idx = this.activeRings.indexOf(ring);
+        if (idx !== -1) this.activeRings.splice(idx, 1);
+        this.ringPool.release(ring);
+      }
     });
   }
 
@@ -703,11 +724,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  triggerShieldShockwave(breached) {
+  triggerShieldShockwave(breachedList) {
     AudioSystem.playShieldBlast();
     this.doShake(240, 0.011);
     this.spawnShockwave(0, 0, COLORS.CORE_GOLD, 4.8);
-    this.damageBlock(breached, breached.hp + 999, false);
+    for (const b of breachedList) {
+      this.damageBlock(b, b.hp + 999, false);
+    }
 
     for (const b of this.blocks) {
       if (b.hp <= 0) continue;
@@ -727,7 +750,7 @@ export class GameScene extends Phaser.Scene {
   handleBlockHit(orb, block, hitX, hitY) {
     const baseDmg = PHYSICS.BASE_ORB_DAMAGE * this.mods.damageMult * (orb.isMini ? 0.55 : 1);
     const bounceMult = 1 + Math.min(1, orb.bounces * this.mods.bounceBonus);
-    const isCrit = Math.random() < this.mods.critChance;
+    const isCrit = this.rng() < this.mods.critChance;
     let dmg = Math.round(baseDmg * bounceMult * (isCrit ? 2 : 1));
 
     if (block.type === 'ARMORED' && !isCrit) {
@@ -755,7 +778,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.mods.splitTrigger > 0 && !orb.isMini && orb.hits % this.mods.splitTrigger === 0 && this.orbs.length < 75) {
-      const angle = Math.atan2(orb.vy, orb.vx) + (Math.random() > 0.5 ? 0.45 : -0.45);
+      const angle = Math.atan2(orb.vy, orb.vx) + (this.rng() > 0.5 ? 0.45 : -0.45);
       this.spawnMiniOrb(hitX, hitY, Math.cos(angle) * PHYSICS.ORB_SPEED * 1.05, Math.sin(angle) * PHYSICS.ORB_SPEED * 1.05);
     }
   }
@@ -1145,7 +1168,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    const dt = Math.min(delta, 33.33) / 1000;
+    const clampedDeltaMs = Math.min(delta, 33.33);
+    const dt = clampedDeltaMs / 1000;
 
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= dt;
@@ -1219,7 +1243,7 @@ export class GameScene extends Phaser.Scene {
     const scaledDt = dt * this.speedMultiplier;
 
     if (this.pendingShots > 0) {
-      this.shotTimerMs += delta * this.speedMultiplier;
+      this.shotTimerMs += clampedDeltaMs * this.speedMultiplier;
       while (this.pendingShots > 0 && this.shotTimerMs >= PHYSICS.VOLLEY_INTERVAL_MS) {
         this.shotTimerMs -= PHYSICS.VOLLEY_INTERVAL_MS;
         this.spawnSingleOrb();

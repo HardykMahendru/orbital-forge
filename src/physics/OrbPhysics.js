@@ -236,7 +236,7 @@ export function stepOrb(orb, dt, walls, config, blocks = []) {
   if (orb.state === 'RETURNING') {
     const dist = Math.hypot(orb.x, orb.y);
     const stepDist = config.RETURN_SPEED * dt;
-    if (dist <= stepDist + config.CORE_RADIUS * 0.6) {
+    if (dist < 1e-6 || dist <= stepDist + config.CORE_RADIUS * 0.6) {
       orb.x = 0;
       orb.y = 0;
       orb.state = 'RETURNED';
@@ -287,8 +287,9 @@ export function stepOrb(orb, dt, walls, config, blocks = []) {
       }
     }
 
-    // 2. Monolith blocks
-    for (let i = 0; i < blocks.length; i++) {
+    // 2. Monolith blocks (snapshot length so split mini-blocks are not hit on spawn substep)
+    const blockCount = blocks.length;
+    for (let i = 0; i < blockCount; i++) {
       const b = blocks[i];
       if (b.hp <= 0) continue;
 

@@ -31,7 +31,7 @@ export const UPGRADES = [
     name: 'PLASMA SPLITTER',
     tag: 'CHAOS',
     color: '#ff2a85',
-    desc: 'Every 4th bounce spawns a mini-orb (faster per stack).',
+    desc: 'Every 4th monolith hit spawns a mini-orb (faster per stack).',
     maxStacks: 3,
     apply: (mods) => { mods.splitTrigger = Math.max(2, (mods.splitTrigger || 5) - 1); }
   },

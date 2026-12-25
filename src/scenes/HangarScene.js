@@ -45,7 +45,11 @@ export class HangarScene extends Phaser.Scene {
       btn.on('pointerdown', () => {
         AudioSystem.playClick();
         this.activeTab = t.id;
-        this.renderContent();
+        this.input.keyboard?.once('keydown-ESC', () => {
+      AudioSystem.playClick();
+      this.scene.start('MenuScene');
+    });
+    this.renderContent();
       });
       this.tabButtons[t.id] = btn;
     });

@@ -113,3 +113,16 @@ test('generateWave spawns Boss on Wave 5 without crashing', () => {
   const blocks = generateWave(5, []);
   assert.ok(blocks.some((b) => b.type === 'BOSS'));
 });
+
+test('stepOrb RETURNING at origin with dt=0 does not produce NaN', () => {
+  const { walls } = buildArenaWalls(ARENA.SIDES, ARENA.OUTER_RADIUS);
+  const orb = {
+    x: 0, y: 0, vx: 0, vy: 0, radius: 8, bounces: 1, hits: 0, age: 1, state: 'RETURNING'
+  };
+  stepOrb(orb, 0, walls, {
+    SUBSTEPS: 4, RETURN_SPEED: 1450, CORE_RADIUS: 38, MAX_FLIGHT_TIME: 7.5, MAX_BOUNCES: 28
+  }, []);
+  assert.equal(Number.isNaN(orb.x), false);
+  assert.equal(Number.isNaN(orb.y), false);
+  assert.equal(orb.state, 'RETURNED');
+});

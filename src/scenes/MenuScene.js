@@ -22,6 +22,7 @@ export class MenuScene extends Phaser.Scene {
     this.createAnimatedReactor();
     this.createMenuUI();
 
+    this.input.keyboard?.once('keydown-ENTER', () => this.launchMode('standard'));
     this.applyCameraLayout();
     this.scale.on('resize', this.applyCameraLayout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.applyCameraLayout, this));
