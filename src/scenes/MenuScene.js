@@ -1,6 +1,7 @@
 import { COLORS, ARENA } from '../config/constants.js';
 import { buildArenaWalls } from '../physics/OrbPhysics.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { AudioSystem } from '../systems/AudioSystem.js';
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -10,6 +11,12 @@ export class MenuScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBackgroundColor(COLORS.BG_DEEP);
     this.cameras.main.fadeIn(280, 7, 11, 20);
+
+    // Unlock Web Audio cleanly on first interaction
+    this.input.once('pointerdown', () => {
+      AudioSystem.ensureContext();
+      AudioSystem.startBGM();
+    });
 
     this.createStarfield();
     this.createAnimatedReactor();
@@ -45,7 +52,6 @@ export class MenuScene extends Phaser.Scene {
     g.strokeCircle(0, 0, 140);
     this.reactorContainer.add(g);
 
-    // Orbiting decorative orbs
     for (let i = 0; i < 3; i++) {
       const ang = (i / 3) * Math.PI * 2;
       const orb = this.add.image(Math.cos(ang) * 210, Math.sin(ang) * 210, 'orb-core')
@@ -75,7 +81,6 @@ export class MenuScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(10);
     title.setShadow(0, 0, '#00f0ff', 14, false, true);
 
-    // Best record badge
     this.add.rectangle(0, -96, 360, 42, 0x0f1b33, 0.9)
       .setStrokeStyle(1.5, COLORS.SLATE_LINE)
       .setDepth(10);
@@ -87,13 +92,12 @@ export class MenuScene extends Phaser.Scene {
       { fontSize: '13px', fontStyle: 'bold', color: '#ffb703' }
     ).setOrigin(0.5).setDepth(11);
 
-    // Primary CTA button
-    const playBg = this.add.rectangle(0, -10, 290, 62, 0x00f0ff, 0.16)
+    const playBg = this.add.rectangle(0, -14, 290, 62, 0x00f0ff, 0.16)
       .setStrokeStyle(2.5, COLORS.CYAN_GLOW)
       .setDepth(10)
       .setInteractive({ useHandCursor: true });
 
-    const playLabel = this.add.text(0, -10, 'LAUNCH FORGE', {
+    const playLabel = this.add.text(0, -14, 'LAUNCH FORGE', {
       fontSize: '24px',
       fontStyle: 'bold',
       color: '#00f0ff',
@@ -109,30 +113,46 @@ export class MenuScene extends Phaser.Scene {
       this.tweens.add({ targets: [playBg, playLabel], scale: 1, duration: 100 });
     });
     playBg.on('pointerdown', () => {
+      AudioSystem.ensureContext();
+      AudioSystem.startBGM();
+      AudioSystem.playClick();
       this.cameras.main.fadeOut(220, 7, 11, 20);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.start('GameScene');
       });
     });
 
-    // Settings toggle button
-    this.shakeBtn = this.add.text(0, 74, '', {
-      fontSize: '14px',
-      fontStyle: 'bold',
-      color: '#cbd5e1',
-      backgroundColor: '#0f1b33',
-      padding: { x: 18, y: 9 }
-    }).setOrigin(0.5).setDepth(10).setInteractive({ useHandCursor: true });
-
-    this.refreshSettingsButton();
-    this.shakeBtn.on('pointerdown', () => {
+    // Settings row: Shake + Mute + SFX/BGM levels
+    this.shakeBtn = this.makeToggleBtn(-165, 68, () => {
       const d = SaveSystem.get();
       d.settings.shake = !d.settings.shake;
       SaveSystem.save();
-      this.refreshSettingsButton();
+      AudioSystem.playClick();
+      this.refreshSettingsButtons();
     });
 
-    // 3-step visual mini guide
+    this.muteBtn = this.makeToggleBtn(0, 68, () => {
+      const d = SaveSystem.get();
+      d.settings.muted = !d.settings.muted;
+      SaveSystem.save();
+      AudioSystem.applySettings();
+      if (!d.settings.muted) AudioSystem.playClick();
+      this.refreshSettingsButtons();
+    });
+
+    this.bgmBtn = this.makeToggleBtn(165, 68, () => {
+      const d = SaveSystem.get();
+      const levels = [0, 0.3, 0.6, 1.0];
+      const idx = levels.findIndex((v) => Math.abs(v - d.settings.bgmVolume) < 0.12);
+      d.settings.bgmVolume = levels[(idx + 1) % levels.length];
+      SaveSystem.save();
+      AudioSystem.applySettings();
+      AudioSystem.playClick();
+      this.refreshSettingsButtons();
+    });
+
+    this.refreshSettingsButtons();
+
     this.add.rectangle(0, 196, 520, 96, 0x0b1221, 0.88)
       .setStrokeStyle(1, COLORS.SLATE_LINE)
       .setDepth(10);
@@ -158,10 +178,28 @@ export class MenuScene extends Phaser.Scene {
     });
   }
 
-  refreshSettingsButton() {
-    const on = SaveSystem.get().settings.shake;
-    this.shakeBtn.setText(`SCREEN SHAKE: ${on ? 'ON' : 'OFF'}`);
-    this.shakeBtn.setColor(on ? '#00f5a0' : '#94a3b8');
+  makeToggleBtn(x, y, onClick) {
+    const btn = this.add.text(x, y, '', {
+      fontSize: '13px',
+      fontStyle: 'bold',
+      color: '#cbd5e1',
+      backgroundColor: '#0f1b33',
+      padding: { x: 12, y: 8 }
+    }).setOrigin(0.5).setDepth(10).setInteractive({ useHandCursor: true });
+    btn.on('pointerdown', onClick);
+    return btn;
+  }
+
+  refreshSettingsButtons() {
+    const s = SaveSystem.get().settings;
+    this.shakeBtn.setText(`SHAKE: ${s.shake ? 'ON' : 'OFF'}`);
+    this.shakeBtn.setColor(s.shake ? '#00f5a0' : '#94a3b8');
+
+    this.muteBtn.setText(`AUDIO: ${s.muted ? 'MUTED' : 'ON'}`);
+    this.muteBtn.setColor(s.muted ? '#ff2a85' : '#00f5a0');
+
+    this.bgmBtn.setText(`MUSIC: ${Math.round(s.bgmVolume * 100)}%`);
+    this.bgmBtn.setColor(s.bgmVolume > 0 ? '#00f0ff' : '#94a3b8');
   }
 
   update(time, delta) {

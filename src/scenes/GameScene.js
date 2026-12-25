@@ -8,6 +8,7 @@ import { generateWave, createBlock, resetBlockIdCounter } from '../systems/WaveS
 import { rollUpgradeChoices } from '../config/upgrades.js';
 import { PlatformAdapter } from '../platform/PlatformAdapter.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import { AudioSystem } from '../systems/AudioSystem.js';
 
 const BLOCK_STYLES = {
   STANDARD: { fill: COLORS.BLOCK_STD_FILL, stroke: COLORS.BLOCK_STD_LINE },
@@ -25,6 +26,8 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBackgroundColor(COLORS.BG_DEEP);
     this.cameras.main.fadeIn(240, 7, 11, 20);
+    AudioSystem.ensureContext();
+    AudioSystem.startBGM();
 
     const { vertices, walls } = buildArenaWalls(ARENA.SIDES, ARENA.OUTER_RADIUS);
     this.arenaVertices = vertices;
@@ -73,7 +76,7 @@ export class GameScene extends Phaser.Scene {
     resetBlockIdCounter();
     this.clearDynamicVisuals();
 
-    this.phase = 'AIMING'; // AIMING | FIRING | DRAFT | PAUSED | GAME_OVER
+    this.phase = 'AIMING';
     this.pausedFromPhase = null;
     this.wave = 0;
     this.score = 0;
@@ -83,6 +86,7 @@ export class GameScene extends Phaser.Scene {
     this.reviveUsed = false;
     this.runRecorded = false;
     this.hitstopTimer = 0;
+    this.comboCount = 0;
 
     this.level = 1;
     this.xp = 0;
@@ -142,7 +146,6 @@ export class GameScene extends Phaser.Scene {
       bg.lineBetween(0, 0, Math.cos(angle) * ARENA.OUTER_RADIUS * 0.96, Math.sin(angle) * ARENA.OUTER_RADIUS * 0.96);
     }
 
-    // Layered outer neon rim
     bg.lineStyle(12, COLORS.CYAN_GLOW, 0.08);
     bg.strokePoints(this.arenaVertices, true, true);
     bg.lineStyle(5, COLORS.CYAN_GLOW, 0.2);
@@ -200,7 +203,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   createHUD() {
-    // Top bar pills
     this.add.rectangle(-ARENA.OUTER_RADIUS + 112, -ARENA.OUTER_RADIUS - 44, 224, 34, 0x0f1b33, 0.92)
       .setStrokeStyle(1, COLORS.SLATE_LINE)
       .setDepth(34);
@@ -220,16 +222,35 @@ export class GameScene extends Phaser.Scene {
       letterSpacing: 1
     }).setOrigin(0.5).setDepth(35);
 
+    this.muteHudBtn = this.add.text(ARENA.OUTER_RADIUS - 102, -ARENA.OUTER_RADIUS - 44, '', {
+      fontSize: '13px',
+      fontStyle: 'bold',
+      color: '#00f5a0',
+      backgroundColor: '#0f1b33',
+      padding: { x: 10, y: 8 }
+    }).setOrigin(1, 0.5).setDepth(35).setInteractive({ useHandCursor: true });
+
+    this.muteHudBtn.on('pointerdown', (p, lx, ly, e) => {
+      e.stopPropagation();
+      const d = SaveSystem.get();
+      d.settings.muted = !d.settings.muted;
+      SaveSystem.save();
+      AudioSystem.applySettings();
+      if (!d.settings.muted) AudioSystem.playClick();
+      this.refreshHUD();
+    });
+
     this.pauseBtn = this.add.text(ARENA.OUTER_RADIUS - 8, -ARENA.OUTER_RADIUS - 44, 'II PAUSE', {
       fontSize: '14px',
       fontStyle: 'bold',
       color: '#e2e8f0',
       backgroundColor: '#0f1b33',
-      padding: { x: 14, y: 8 }
+      padding: { x: 12, y: 8 }
     }).setOrigin(1, 0.5).setDepth(35).setInteractive({ useHandCursor: true });
 
     this.pauseBtn.on('pointerdown', (p, lx, ly, e) => {
       e.stopPropagation();
+      AudioSystem.playClick();
       this.togglePause();
     });
 
@@ -251,6 +272,7 @@ export class GameScene extends Phaser.Scene {
     this.actionBtn.on('pointerdown', (p, lx, ly, e) => {
       e.stopPropagation();
       if (this.phase === 'FIRING') {
+        AudioSystem.playClick();
         if (this.speedMultiplier < 2) {
           this.speedMultiplier = 2.5;
           this.actionBtn.setText('2.5x SPEED • TAP TO RECALL');
@@ -275,10 +297,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   refreshHUD() {
-    const best = Math.max(this.score, SaveSystem.get().highScore);
+    const save = SaveSystem.get();
+    const best = Math.max(this.score, save.highScore);
     this.hudTopLeft.setText(`SCORE ${this.score}  |  BEST ${best}`);
     this.hudTopCenter.setText(`WAVE ${this.wave}`);
     this.coreLevelText.setText(`LV ${this.level}`);
+
+    this.muteHudBtn.setText(save.settings.muted ? 'SFX OFF' : 'SFX ON');
+    this.muteHudBtn.setColor(save.settings.muted ? '#ff2a85' : '#00f5a0');
 
     const xpRatio = Math.min(1, this.xp / this.xpNext);
     this.xpBarFill.width = 440 * xpRatio;
@@ -296,6 +322,7 @@ export class GameScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
 
     this.input.on('pointerdown', (pointer) => {
+      AudioSystem.ensureContext();
       if (pointer.rightButtonDown()) {
         this.cancelAim();
         return;
@@ -415,12 +442,13 @@ export class GameScene extends Phaser.Scene {
   launchVolley(dirX, dirY) {
     this.phase = 'FIRING';
     this.speedMultiplier = 1;
+    this.comboCount = 0;
     this.aimDir = { x: dirX, y: dirY };
     this.pendingShots = this.mods.orbCount;
     this.shotTimerMs = 0;
     this.shotCounter = 0;
 
-    // Subtle core recoil pulse
+    AudioSystem.playLaunch();
     this.tweens.add({
       targets: [this.coreBody, this.coreInner],
       scale: { from: 1.16, to: 1 },
@@ -588,6 +616,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   triggerShieldShockwave(breached) {
+    AudioSystem.playShieldBlast();
     this.doShake(240, 0.011);
     this.spawnShockwave(0, 0, COLORS.CORE_GOLD, 4.8);
     this.damageBlock(breached, breached.hp + 999, false);
@@ -618,6 +647,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.mods.cryoPower > 0) block.chilled = true;
+    AudioSystem.playBlockHit(this.comboCount++, isCrit);
     this.damageBlock(block, dmg, isCrit, hitX, hitY);
 
     if (this.mods.lightningChains > 0 && !orb.isMini) {
@@ -628,6 +658,7 @@ export class GameScene extends Phaser.Scene {
         .slice(0, this.mods.lightningChains);
 
       let prev = block;
+      if (targets.length > 0) AudioSystem.playZap();
       for (const t of targets) {
         this.lightningArcs.push({ x1: prev.x, y1: prev.y, x2: t.x, y2: t.y, life: 0.14 });
         this.damageBlock(t, zapDmg, false, t.x, t.y);
@@ -662,15 +693,17 @@ export class GameScene extends Phaser.Scene {
     block.label?.destroy();
     block.label = null;
     this.kills += 1;
-    this.score += block.type === 'BOSS' ? 250 : 25;
-    this.starShards += block.type === 'BOSS' ? 15 : 1;
+    const isBoss = block.type === 'BOSS';
+    this.score += isBoss ? 250 : 25;
+    this.starShards += isBoss ? 15 : 1;
 
+    AudioSystem.playBlockBreak(isBoss);
     const strokeColor = BLOCK_STYLES[block.type].stroke;
     this.sparkEmitter.setParticleTint(strokeColor);
-    this.sparkEmitter.emitParticleAt(block.x, block.y, block.type === 'BOSS' ? 28 : 12);
-    this.spawnShockwave(block.x, block.y, strokeColor, block.type === 'BOSS' ? 3.2 : 1.5);
+    this.sparkEmitter.emitParticleAt(block.x, block.y, isBoss ? 28 : 12);
+    this.spawnShockwave(block.x, block.y, strokeColor, isBoss ? 3.2 : 1.5);
 
-    if (block.type === 'BOSS') {
+    if (isBoss) {
       this.hitstopTimer = 0.032;
       this.doShake(200, 0.009);
       PlatformAdapter.happyTime();
@@ -688,8 +721,8 @@ export class GameScene extends Phaser.Scene {
       });
     }
 
-    const shardCount = block.type === 'BOSS' ? 6 : 2;
-    const xpPerShard = Math.round((block.type === 'BOSS' ? 12 : 6) * this.mods.xpMult);
+    const shardCount = isBoss ? 6 : 2;
+    const xpPerShard = Math.round((isBoss ? 12 : 6) * this.mods.xpMult);
     for (let i = 0; i < shardCount; i++) {
       const sprite = this.add.circle(
         block.x + Phaser.Math.Between(-12, 12),
@@ -716,6 +749,7 @@ export class GameScene extends Phaser.Scene {
     this.pendingDrafts -= 1;
     this.phase = 'DRAFT';
     this.cancelAim();
+    AudioSystem.playLevelUp();
 
     const choices = rollUpgradeChoices(this.mods, 3);
     if (choices.length === 0) {
@@ -776,6 +810,7 @@ export class GameScene extends Phaser.Scene {
       });
       card.on('pointerdown', (p, lx, ly, e) => {
         e.stopPropagation();
+        AudioSystem.playClick();
         this.mods.stacks[upg.id] = stackNow + 1;
         upg.apply(this.mods, this);
         this.hideModal();
@@ -809,6 +844,7 @@ export class GameScene extends Phaser.Scene {
       this.hideModal();
       this.phase = this.pausedFromPhase || 'AIMING';
       this.pausedFromPhase = null;
+      this.refreshHUD();
       return;
     }
 
@@ -817,18 +853,49 @@ export class GameScene extends Phaser.Scene {
     this.phase = 'PAUSED';
     this.modalDynamic.removeAll(true);
 
-    const title = this.add.text(0, -135, 'FORGE PAUSED', {
+    const title = this.add.text(0, -175, 'FORGE PAUSED', {
       fontSize: '28px',
       fontStyle: 'bold',
       color: '#00f0ff',
       letterSpacing: 2
     }).setOrigin(0.5);
 
-    const resumeBtn = this.makeModalButton(0, -40, 'RESUME', '#00f0ff', () => this.togglePause());
-    const restartBtn = this.makeModalButton(0, 34, 'RESTART RUN', '#ffb703', () => this.startNewRun());
-    const menuBtn = this.makeModalButton(0, 108, 'MAIN MENU', '#94a3b8', () => this.exitToMenu());
+    const resumeBtn = this.makeModalButton(0, -90, 'RESUME', '#00f0ff', () => {
+      AudioSystem.playClick();
+      this.togglePause();
+    });
 
-    this.modalDynamic.add([title, resumeBtn, restartBtn, menuBtn]);
+    const s = SaveSystem.get().settings;
+    const sfxBtn = this.makeModalButton(-115, -16, `SFX: ${Math.round(s.sfxVolume * 100)}%`, '#00f5a0', () => {
+      const levels = [0, 0.35, 0.7, 1.0];
+      const idx = levels.findIndex((v) => Math.abs(v - s.sfxVolume) < 0.12);
+      s.sfxVolume = levels[(idx + 1) % levels.length];
+      SaveSystem.save();
+      AudioSystem.applySettings();
+      AudioSystem.playClick();
+      sfxBtn.setText(`SFX: ${Math.round(s.sfxVolume * 100)}%`);
+    });
+
+    const bgmBtn = this.makeModalButton(115, -16, `BGM: ${Math.round(s.bgmVolume * 100)}%`, '#00f5a0', () => {
+      const levels = [0, 0.3, 0.6, 1.0];
+      const idx = levels.findIndex((v) => Math.abs(v - s.bgmVolume) < 0.12);
+      s.bgmVolume = levels[(idx + 1) % levels.length];
+      SaveSystem.save();
+      AudioSystem.applySettings();
+      AudioSystem.playClick();
+      bgmBtn.setText(`BGM: ${Math.round(s.bgmVolume * 100)}%`);
+    });
+
+    const restartBtn = this.makeModalButton(0, 62, 'RESTART RUN', '#ffb703', () => {
+      AudioSystem.playClick();
+      this.startNewRun();
+    });
+    const menuBtn = this.makeModalButton(0, 136, 'MAIN MENU', '#94a3b8', () => {
+      AudioSystem.playClick();
+      this.exitToMenu();
+    });
+
+    this.modalDynamic.add([title, resumeBtn, sfxBtn, bgmBtn, restartBtn, menuBtn]);
     this.modalContainer.setVisible(true);
   }
 
@@ -842,6 +909,7 @@ export class GameScene extends Phaser.Scene {
   triggerGameOver() {
     this.phase = 'GAME_OVER';
     this.cancelAim();
+    AudioSystem.playGameOver();
     PlatformAdapter.gameplayStop();
 
     if (!this.runRecorded) {
@@ -874,6 +942,7 @@ export class GameScene extends Phaser.Scene {
 
     if (!this.reviveUsed) {
       const reviveBtn = this.makeModalButton(0, 34, 'CORE OVERLOAD REVIVE (1x)', '#00f5a0', () => {
+        AudioSystem.playShieldBlast();
         this.reviveUsed = true;
         this.shields = 1;
         this.drawShieldArcs();
@@ -893,8 +962,14 @@ export class GameScene extends Phaser.Scene {
       items.push(reviveBtn);
     }
 
-    items.push(this.makeModalButton(0, 108, 'PLAY AGAIN', '#00f0ff', () => this.startNewRun()));
-    items.push(this.makeModalButton(0, 180, 'MAIN MENU', '#94a3b8', () => this.exitToMenu()));
+    items.push(this.makeModalButton(0, 108, 'PLAY AGAIN', '#00f0ff', () => {
+      AudioSystem.playClick();
+      this.startNewRun();
+    }));
+    items.push(this.makeModalButton(0, 180, 'MAIN MENU', '#94a3b8', () => {
+      AudioSystem.playClick();
+      this.exitToMenu();
+    }));
 
     this.modalDynamic.add(items);
     this.modalContainer.setVisible(true);
@@ -902,11 +977,11 @@ export class GameScene extends Phaser.Scene {
 
   makeModalButton(x, y, label, hexColor, onClick) {
     const btn = this.add.text(x, y, label, {
-      fontSize: '18px',
+      fontSize: '17px',
       fontStyle: 'bold',
       color: hexColor,
       backgroundColor: '#132038',
-      padding: { x: 24, y: 12 }
+      padding: { x: 20, y: 12 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
 
     btn.on('pointerover', () => btn.setScale(1.04));
@@ -951,7 +1026,6 @@ export class GameScene extends Phaser.Scene {
       this.blockGraphics.lineStyle(b.type === 'BOSS' ? 3.5 : 2, b.chilled ? COLORS.ICE_CRYO : style.stroke, 1);
       this.blockGraphics.strokePoints(corners, true, true);
 
-      // Subtle inner emblem accent by enemy archetype
       if (b.type === 'ARMORED') {
         this.blockGraphics.lineStyle(1.5, COLORS.AMBER_HOT, 0.6);
         this.blockGraphics.lineBetween(
@@ -1004,6 +1078,7 @@ export class GameScene extends Phaser.Scene {
       const dist = Math.hypot(s.x, s.y);
       const pullSpeed = 240 + xo.age * 720;
       if (dist <= pullSpeed * dt + ARENA.CORE_RADIUS * 0.5) {
+        AudioSystem.playXP();
         this.gainXP(xo.value);
         s.destroy();
         this.xpOrbs.splice(i, 1);
@@ -1074,6 +1149,7 @@ export class GameScene extends Phaser.Scene {
 
       for (const ev of events) {
         if (ev.type === 'WALL') {
+          AudioSystem.playWallHit();
           this.sparkEmitter.setParticleTint(COLORS.CYAN_GLOW);
           this.sparkEmitter.emitParticleAt(ev.x, ev.y, 3);
         } else if (ev.type === 'BLOCK') {
