@@ -1,4 +1,5 @@
 import { BootScene } from './scenes/BootScene.js';
+import { GameScene } from './scenes/GameScene.js';
 import { COLORS } from './config/constants.js';
 
 const config = {
@@ -14,7 +15,7 @@ const config = {
     powerPreference: 'high-performance'
   },
   resolution: Math.min(window.devicePixelRatio || 1, 2),
-  scene: [BootScene]
+  scene: [BootScene, GameScene]
 };
 
 window.__ORBITAL_FORGE__ = new Phaser.Game(config);
