@@ -1,4 +1,5 @@
 import { COLORS, ARENA, PHYSICS } from '../config/constants.js';
+import { createSeededRng, getTodayKey } from '../config/meta.js';
 import {
   buildArenaWalls,
   castRayToArena,
@@ -23,7 +24,8 @@ export class GameScene extends Phaser.Scene {
     super('GameScene');
   }
 
-  create() {
+  create(data) {
+    this.runMode = data?.mode === 'daily' ? 'daily' : 'standard';
     this.cameras.main.setBackgroundColor(COLORS.BG_DEEP);
     this.cameras.main.fadeIn(240, 7, 11, 20);
     AudioSystem.ensureContext();
@@ -76,13 +78,22 @@ export class GameScene extends Phaser.Scene {
     resetBlockIdCounter();
     this.clearDynamicVisuals();
 
+    this.rng = this.runMode === 'daily' ? createSeededRng(`orbital-forge-${getTodayKey()}`) : Math.random;
+    this.equippedSkin = SaveSystem.getEquippedSkin();
+
+    const bpDamageRank = SaveSystem.getBlueprintRank('reactor_dmg');
+    const bpCapRank = SaveSystem.getBlueprintRank('extra_cap');
+    const bpShieldRank = SaveSystem.getBlueprintRank('aegis_plate');
+    const bpHarvestRank = SaveSystem.getBlueprintRank('shard_harvest');
+    const bpCritRank = SaveSystem.getBlueprintRank('crit_matrix');
+
     this.phase = 'AIMING';
     this.pausedFromPhase = null;
     this.wave = 0;
     this.score = 0;
     this.kills = 0;
     this.starShards = 0;
-    this.shields = 2;
+    this.shields = 2 + bpShieldRank;
     this.reviveUsed = false;
     this.runRecorded = false;
     this.hitstopTimer = 0;
@@ -94,15 +105,16 @@ export class GameScene extends Phaser.Scene {
     this.pendingDrafts = 0;
 
     this.mods = {
-      orbCount: PHYSICS.INITIAL_ORB_COUNT,
-      damageMult: 1,
+      orbCount: PHYSICS.INITIAL_ORB_COUNT + bpCapRank,
+      damageMult: 1 + bpDamageRank * 0.12,
       lightningChains: 0,
       splitTrigger: 0,
       pierceLevel: 0,
       cryoPower: 0,
-      critChance: 0.05,
+      critChance: 0.05 + bpCritRank * 0.05,
       bounceBonus: 0,
-      xpMult: 1,
+      xpMult: 1 + bpHarvestRank * 0.15,
+      shardMult: (1 + bpHarvestRank * 0.15) * (this.runMode === 'daily' ? 1.5 : 1),
       stacks: {}
     };
 
@@ -212,13 +224,13 @@ export class GameScene extends Phaser.Scene {
       color: '#ffffff'
     }).setOrigin(0, 0.5).setDepth(35);
 
-    this.add.rectangle(0, -ARENA.OUTER_RADIUS - 44, 154, 34, 0x0f1b33, 0.92)
-      .setStrokeStyle(1.5, COLORS.CYAN_GLOW, 0.6)
+    this.add.rectangle(0, -ARENA.OUTER_RADIUS - 44, 168, 34, 0x0f1b33, 0.92)
+      .setStrokeStyle(1.5, this.runMode === 'daily' ? COLORS.MINT_SHARD : COLORS.CYAN_GLOW, 0.65)
       .setDepth(34);
     this.hudTopCenter = this.add.text(0, -ARENA.OUTER_RADIUS - 44, '', {
-      fontSize: '16px',
+      fontSize: '15px',
       fontStyle: 'bold',
-      color: '#00f0ff',
+      color: this.runMode === 'daily' ? '#00f5a0' : '#00f0ff',
       letterSpacing: 1
     }).setOrigin(0.5).setDepth(35);
 
@@ -300,7 +312,7 @@ export class GameScene extends Phaser.Scene {
     const save = SaveSystem.get();
     const best = Math.max(this.score, save.highScore);
     this.hudTopLeft.setText(`SCORE ${this.score}  |  BEST ${best}`);
-    this.hudTopCenter.setText(`WAVE ${this.wave}`);
+    this.hudTopCenter.setText(this.runMode === 'daily' ? `DAILY W${this.wave}` : `WAVE ${this.wave}`);
     this.coreLevelText.setText(`LV ${this.level}`);
 
     this.muteHudBtn.setText(save.settings.muted ? 'SFX OFF' : 'SFX ON');
@@ -316,6 +328,39 @@ export class GameScene extends Phaser.Scene {
       this.actionBtn.setText(this.speedMultiplier > 1.5 ? '2.5x SPEED • TAP TO RECALL' : 'FAST FORWARD (2.5x)');
       this.actionBtn.setColor('#ffb703');
     }
+  }
+
+  checkAchievements() {
+    const totalKillsNow = SaveSystem.get().totalKills + this.kills;
+    if (totalKillsNow >= 10) this.tryUnlockAch('first_blood');
+    if (this.wave >= 10) this.tryUnlockAch('wave_10');
+    if (this.wave >= 15) this.tryUnlockAch('wave_15');
+    if (this.mods.orbCount >= 14) this.tryUnlockAch('volley_14');
+    if (this.score >= 5000) this.tryUnlockAch('score_5k');
+  }
+
+  tryUnlockAch(id) {
+    const unlocked = SaveSystem.unlockAchievement(id);
+    if (!unlocked) return;
+    AudioSystem.playLevelUp();
+
+    const banner = this.add.text(0, -ARENA.OUTER_RADIUS + 18, `ACHIEVEMENT: ${unlocked.name} (+${unlocked.reward} ♦)`, {
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#070b14',
+      backgroundColor: '#00f5a0',
+      padding: { x: 16, y: 7 }
+    }).setOrigin(0.5).setDepth(75).setAlpha(0);
+
+    this.tweens.add({
+      targets: banner,
+      alpha: 1,
+      y: -ARENA.OUTER_RADIUS + 38,
+      duration: 240,
+      hold: 1800,
+      yoyo: true,
+      onComplete: () => banner.destroy()
+    });
   }
 
   setupInput() {
@@ -409,8 +454,8 @@ export class GameScene extends Phaser.Scene {
     const hit1 = castRayToArena(0, 0, this.aimDir.x, this.aimDir.y, this.arenaWalls, this.blocks, PHYSICS.ORB_RADIUS);
     if (!hit1) return;
 
-    this.drawDottedLine(0, 0, hit1.x, hit1.y, COLORS.CYAN_GLOW, 0.85, 16);
-    this.aimGraphics.lineStyle(2, hit1.type === 'BLOCK' ? COLORS.AMBER_HOT : COLORS.CYAN_GLOW, 0.95);
+    this.drawDottedLine(0, 0, hit1.x, hit1.y, this.equippedSkin.color, 0.85, 16);
+    this.aimGraphics.lineStyle(2, hit1.type === 'BLOCK' ? COLORS.AMBER_HOT : this.equippedSkin.color, 0.95);
     this.aimGraphics.strokeCircle(hit1.x, hit1.y, PHYSICS.ORB_RADIUS + 3);
 
     const hit2 = castRayToArena(hit1.x, hit1.y, hit1.reflectX, hit1.reflectY, this.arenaWalls, this.blocks, PHYSICS.ORB_RADIUS);
@@ -467,11 +512,12 @@ export class GameScene extends Phaser.Scene {
 
     const pierceModulo = this.mods.pierceLevel > 0 ? Math.max(1, 5 - this.mods.pierceLevel) : 0;
     const isPierce = pierceModulo > 0 && this.shotCounter % pierceModulo === 0;
+    const orbColor = isPierce ? COLORS.MINT_SHARD : this.equippedSkin.color;
 
     const sprite = this.add.image(0, 0, 'orb-core')
       .setDepth(15)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(isPierce ? COLORS.MINT_SHARD : COLORS.CYAN_GLOW)
+      .setTint(orbColor)
       .setScale(0.72);
 
     this.orbs.push({
@@ -569,7 +615,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    const newBlocks = generateWave(this.wave, this.blocks);
+    const newBlocks = generateWave(this.wave, this.blocks, this.rng);
     for (const nb of newBlocks) {
       this.attachBlockLabel(nb);
       this.blocks.push(nb);
@@ -579,6 +625,7 @@ export class GameScene extends Phaser.Scene {
       this.spawnFloatingText(0, -ARENA.OUTER_RADIUS + 36, `WARNING: TITAN BOSS WAVE ${this.wave}`, '#ffb703');
     }
 
+    this.checkAchievements();
     this.redrawBlocks();
     this.refreshHUD();
   }
@@ -632,7 +679,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   addShield(amount) {
-    this.shields = Math.min(5, this.shields + amount);
+    this.shields = Math.min(6, this.shields + amount);
     this.drawShieldArcs();
   }
 
@@ -678,7 +725,7 @@ export class GameScene extends Phaser.Scene {
     block.flashTimer = 0.08;
     this.score += dmg;
 
-    this.sparkEmitter.setParticleTint(isCrit ? COLORS.CORE_GOLD : COLORS.CYAN_GLOW);
+    this.sparkEmitter.setParticleTint(isCrit ? COLORS.CORE_GOLD : this.equippedSkin.color);
     this.sparkEmitter.emitParticleAt(fxX, fxY, isCrit ? 9 : 4);
     this.spawnFloatingText(fxX, fxY - 8, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#ffb703' : '#e2e8f0');
 
@@ -695,7 +742,7 @@ export class GameScene extends Phaser.Scene {
     this.kills += 1;
     const isBoss = block.type === 'BOSS';
     this.score += isBoss ? 250 : 25;
-    this.starShards += isBoss ? 15 : 1;
+    this.starShards += Math.max(1, Math.round((isBoss ? 15 : 1) * this.mods.shardMult));
 
     AudioSystem.playBlockBreak(isBoss);
     const strokeColor = BLOCK_STYLES[block.type].stroke;
@@ -706,6 +753,7 @@ export class GameScene extends Phaser.Scene {
     if (isBoss) {
       this.hitstopTimer = 0.032;
       this.doShake(200, 0.009);
+      this.tryUnlockAch('boss_slayer');
       PlatformAdapter.happyTime();
     }
 
@@ -732,6 +780,7 @@ export class GameScene extends Phaser.Scene {
       ).setDepth(14);
       this.xpOrbs.push({ sprite, value: xpPerShard, age: 0 });
     }
+    this.checkAchievements();
   }
 
   gainXP(amount) {
@@ -751,7 +800,7 @@ export class GameScene extends Phaser.Scene {
     this.cancelAim();
     AudioSystem.playLevelUp();
 
-    const choices = rollUpgradeChoices(this.mods, 3);
+    const choices = rollUpgradeChoices(this.mods, 3, this.rng);
     if (choices.length === 0) {
       this.score += 150;
       this.phase = 'AIMING';
@@ -813,6 +862,7 @@ export class GameScene extends Phaser.Scene {
         AudioSystem.playClick();
         this.mods.stacks[upg.id] = stackNow + 1;
         upg.apply(this.mods, this);
+        this.checkAchievements();
         this.hideModal();
         if (this.pendingDrafts > 0) {
           this.openUpgradeDraft();
@@ -918,7 +968,8 @@ export class GameScene extends Phaser.Scene {
         score: this.score,
         wave: this.wave,
         kills: this.kills,
-        shardsEarned: this.starShards
+        shardsEarned: this.starShards,
+        mode: this.runMode
       });
     }
 
@@ -1150,7 +1201,7 @@ export class GameScene extends Phaser.Scene {
       for (const ev of events) {
         if (ev.type === 'WALL') {
           AudioSystem.playWallHit();
-          this.sparkEmitter.setParticleTint(COLORS.CYAN_GLOW);
+          this.sparkEmitter.setParticleTint(this.equippedSkin.color);
           this.sparkEmitter.emitParticleAt(ev.x, ev.y, 3);
         } else if (ev.type === 'BLOCK') {
           this.handleBlockHit(orb, ev.block, ev.x, ev.y);
@@ -1169,7 +1220,7 @@ export class GameScene extends Phaser.Scene {
       if (orb.trail.length > 7) orb.trail.shift();
 
       if (orb.trail.length > 1) {
-        const trailColor = orb.isMini ? COLORS.MAGENTA_HAZARD : (orb.pierce ? COLORS.MINT_SHARD : COLORS.CYAN_GLOW);
+        const trailColor = orb.isMini ? COLORS.MAGENTA_HAZARD : (orb.pierce ? COLORS.MINT_SHARD : this.equippedSkin.color);
         for (let t = 1; t < orb.trail.length; t++) {
           this.trailGraphics.lineStyle(3 * (t / orb.trail.length), trailColor, (t / orb.trail.length) * 0.45);
           this.trailGraphics.lineBetween(orb.trail[t - 1].x, orb.trail[t - 1].y, orb.trail[t].x, orb.trail[t].y);

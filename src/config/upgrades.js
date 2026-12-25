@@ -91,13 +91,13 @@ export const UPGRADES = [
   }
 ];
 
-export function rollUpgradeChoices(mods, count = 3) {
+export function rollUpgradeChoices(mods, count = 3, rng = Math.random) {
   const available = UPGRADES.filter((u) => (mods.stacks[u.id] || 0) < u.maxStacks);
   const pool = [...available];
   const picks = [];
 
   while (picks.length < count && pool.length > 0) {
-    const idx = Math.floor(Math.random() * pool.length);
+    const idx = Math.floor(rng() * pool.length);
     picks.push(pool.splice(idx, 1)[0]);
   }
   return picks;

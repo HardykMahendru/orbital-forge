@@ -27,12 +27,11 @@ export function createBlock(laneIndex, radialDist, type, baseHp) {
   };
 }
 
-export function generateWave(waveNum, existingBlocks) {
+export function generateWave(waveNum, existingBlocks, rng = Math.random) {
   const spawned = [];
   const baseHp = Math.round(18 + waveNum * 11 + Math.pow(waveNum, 1.35) * 3.5);
   const isBossWave = waveNum % 5 === 0;
 
-  // Find outer lanes that aren't currently blocked right at the spawn rim
   const freeLanes = [];
   for (let i = 0; i < ARENA.SIDES; i++) {
     const occupied = existingBlocks.some(
@@ -41,9 +40,8 @@ export function generateWave(waveNum, existingBlocks) {
     if (!occupied) freeLanes.push(i);
   }
 
-  // Shuffle free lanes
   for (let i = freeLanes.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [freeLanes[i], freeLanes[j]] = [freeLanes[j], freeLanes[i]];
   }
 
@@ -60,7 +58,7 @@ export function generateWave(waveNum, existingBlocks) {
 
   for (let i = 0; i < spawnCount; i++) {
     const lane = freeLanes[i];
-    const roll = Math.random();
+    const roll = rng();
     let type = 'STANDARD';
     let hpMult = 1;
 

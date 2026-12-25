@@ -1,5 +1,6 @@
 import { BootScene } from './scenes/BootScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
+import { HangarScene } from './scenes/HangarScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { COLORS } from './config/constants.js';
 
@@ -16,7 +17,7 @@ const config = {
     powerPreference: 'high-performance'
   },
   resolution: Math.min(window.devicePixelRatio || 1, 2),
-  scene: [BootScene, MenuScene, GameScene]
+  scene: [BootScene, MenuScene, HangarScene, GameScene]
 };
 
 window.__ORBITAL_FORGE__ = new Phaser.Game(config);

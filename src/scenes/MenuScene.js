@@ -1,4 +1,5 @@
 import { COLORS, ARENA } from '../config/constants.js';
+import { getTodayKey } from '../config/meta.js';
 import { buildArenaWalls } from '../physics/OrbPhysics.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
@@ -12,7 +13,6 @@ export class MenuScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(COLORS.BG_DEEP);
     this.cameras.main.fadeIn(280, 7, 11, 20);
 
-    // Unlock Web Audio cleanly on first interaction
     this.input.once('pointerdown', () => {
       AudioSystem.ensureContext();
       AudioSystem.startBGM();
@@ -52,28 +52,32 @@ export class MenuScene extends Phaser.Scene {
     g.strokeCircle(0, 0, 140);
     this.reactorContainer.add(g);
 
+    const skinColor = SaveSystem.getEquippedSkin().color;
     for (let i = 0; i < 3; i++) {
       const ang = (i / 3) * Math.PI * 2;
       const orb = this.add.image(Math.cos(ang) * 210, Math.sin(ang) * 210, 'orb-core')
         .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(skinColor)
         .setScale(0.75)
-        .setAlpha(0.75);
+        .setAlpha(0.8);
       this.reactorContainer.add(orb);
     }
   }
 
   createMenuUI() {
     const save = SaveSystem.get();
+    const today = getTodayKey();
+    const dailyScore = save.dailyBest.date === today ? save.dailyBest.score : 0;
 
-    this.add.text(0, -255, 'PROTOCOL // 12-SECTOR DEFENSE', {
+    this.add.text(0, -280, 'PROTOCOL // 12-SECTOR DEFENSE', {
       fontSize: '13px',
       fontStyle: 'bold',
       color: '#00f0ff',
       letterSpacing: 3
     }).setOrigin(0.5).setDepth(10);
 
-    const title = this.add.text(0, -198, 'ORBITAL\nFORGE', {
-      fontSize: '62px',
+    const title = this.add.text(0, -218, 'ORBITAL\nFORGE', {
+      fontSize: '60px',
       fontStyle: 'bold',
       color: '#ffffff',
       align: 'center',
@@ -81,24 +85,25 @@ export class MenuScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(10);
     title.setShadow(0, 0, '#00f0ff', 14, false, true);
 
-    this.add.rectangle(0, -96, 360, 42, 0x0f1b33, 0.9)
+    this.add.rectangle(0, -118, 420, 42, 0x0f1b33, 0.9)
       .setStrokeStyle(1.5, COLORS.SLATE_LINE)
       .setDepth(10);
 
     this.add.text(
       0,
-      -96,
+      -118,
       `BEST WAVE: ${save.bestWave}   •   HIGH SCORE: ${save.highScore}   •   ♦ ${save.starShards}`,
       { fontSize: '13px', fontStyle: 'bold', color: '#ffb703' }
     ).setOrigin(0.5).setDepth(11);
 
-    const playBg = this.add.rectangle(0, -14, 290, 62, 0x00f0ff, 0.16)
+    // Primary CTA
+    const playBg = this.add.rectangle(0, -40, 320, 58, 0x00f0ff, 0.16)
       .setStrokeStyle(2.5, COLORS.CYAN_GLOW)
       .setDepth(10)
       .setInteractive({ useHandCursor: true });
 
-    const playLabel = this.add.text(0, -14, 'LAUNCH FORGE', {
-      fontSize: '24px',
+    const playLabel = this.add.text(0, -40, 'LAUNCH FORGE', {
+      fontSize: '23px',
       fontStyle: 'bold',
       color: '#00f0ff',
       letterSpacing: 2
@@ -112,18 +117,51 @@ export class MenuScene extends Phaser.Scene {
       playBg.setFillStyle(0x00f0ff, 0.16);
       this.tweens.add({ targets: [playBg, playLabel], scale: 1, duration: 100 });
     });
-    playBg.on('pointerdown', () => {
+    playBg.on('pointerdown', () => this.launchMode('standard'));
+
+    // Secondary action row: Daily Protocol + Forge Hangar
+    const dailyBg = this.add.rectangle(-108, 36, 198, 48, 0x00f5a0, 0.12)
+      .setStrokeStyle(1.5, COLORS.MINT_SHARD)
+      .setDepth(10)
+      .setInteractive({ useHandCursor: true });
+    this.add.text(-108, 28, 'DAILY PROTOCOL', {
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#00f5a0'
+    }).setOrigin(0.5).setDepth(11);
+    this.add.text(-108, 46, `1.5x ♦  •  BEST ${dailyScore}`, {
+      fontSize: '11px',
+      color: '#cbd5e1'
+    }).setOrigin(0.5).setDepth(11);
+
+    dailyBg.on('pointerdown', () => this.launchMode('daily'));
+
+    const hangarBg = this.add.rectangle(108, 36, 198, 48, 0xffb703, 0.12)
+      .setStrokeStyle(1.5, COLORS.CORE_GOLD)
+      .setDepth(10)
+      .setInteractive({ useHandCursor: true });
+    this.add.text(108, 28, 'FORGE HANGAR', {
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#ffb703'
+    }).setOrigin(0.5).setDepth(11);
+    this.add.text(108, 46, `UPGRADES & SKINS`, {
+      fontSize: '11px',
+      color: '#cbd5e1'
+    }).setOrigin(0.5).setDepth(11);
+
+    hangarBg.on('pointerdown', () => {
       AudioSystem.ensureContext();
       AudioSystem.startBGM();
       AudioSystem.playClick();
-      this.cameras.main.fadeOut(220, 7, 11, 20);
+      this.cameras.main.fadeOut(180, 7, 11, 20);
       this.cameras.main.once('camerafadeoutcomplete', () => {
-        this.scene.start('GameScene');
+        this.scene.start('HangarScene');
       });
     });
 
-    // Settings row: Shake + Mute + SFX/BGM levels
-    this.shakeBtn = this.makeToggleBtn(-165, 68, () => {
+    // Settings row
+    this.shakeBtn = this.makeToggleBtn(-165, 108, () => {
       const d = SaveSystem.get();
       d.settings.shake = !d.settings.shake;
       SaveSystem.save();
@@ -131,7 +169,7 @@ export class MenuScene extends Phaser.Scene {
       this.refreshSettingsButtons();
     });
 
-    this.muteBtn = this.makeToggleBtn(0, 68, () => {
+    this.muteBtn = this.makeToggleBtn(0, 108, () => {
       const d = SaveSystem.get();
       d.settings.muted = !d.settings.muted;
       SaveSystem.save();
@@ -140,7 +178,7 @@ export class MenuScene extends Phaser.Scene {
       this.refreshSettingsButtons();
     });
 
-    this.bgmBtn = this.makeToggleBtn(165, 68, () => {
+    this.bgmBtn = this.makeToggleBtn(165, 108, () => {
       const d = SaveSystem.get();
       const levels = [0, 0.3, 0.6, 1.0];
       const idx = levels.findIndex((v) => Math.abs(v - d.settings.bgmVolume) < 0.12);
@@ -153,28 +191,38 @@ export class MenuScene extends Phaser.Scene {
 
     this.refreshSettingsButtons();
 
-    this.add.rectangle(0, 196, 520, 96, 0x0b1221, 0.88)
+    this.add.rectangle(0, 224, 520, 92, 0x0b1221, 0.88)
       .setStrokeStyle(1, COLORS.SLATE_LINE)
       .setDepth(10);
 
     const steps = [
       { x: -170, num: '01  DRAG', desc: 'Pull back anywhere\nto aim bank shots' },
       { x: 0, num: '02  SHATTER', desc: 'Break monoliths &\ncollect XP shards' },
-      { x: 170, num: '03  FORGE', desc: 'Draft mods to build\nunstoppable volleys' }
+      { x: 170, num: '03  FORGE', desc: 'Spend Star Shards in\nHangar for upgrades' }
     ];
 
     steps.forEach((s) => {
-      this.add.text(s.x, 174, s.num, {
+      this.add.text(s.x, 203, s.num, {
         fontSize: '13px',
         fontStyle: 'bold',
         color: '#00f5a0'
       }).setOrigin(0.5).setDepth(11);
 
-      this.add.text(s.x, 206, s.desc, {
+      this.add.text(s.x, 234, s.desc, {
         fontSize: '12px',
         color: '#94a3b8',
         align: 'center'
       }).setOrigin(0.5).setDepth(11);
+    });
+  }
+
+  launchMode(mode) {
+    AudioSystem.ensureContext();
+    AudioSystem.startBGM();
+    AudioSystem.playClick();
+    this.cameras.main.fadeOut(220, 7, 11, 20);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.scene.start('GameScene', { mode });
     });
   }
 
