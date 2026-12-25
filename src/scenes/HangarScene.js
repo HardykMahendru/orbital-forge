@@ -70,7 +70,8 @@ export class HangarScene extends Phaser.Scene {
 
     this.renderContent();
     this.applyCameraLayout();
-    this.scale.on('resize', () => this.applyCameraLayout());
+    this.scale.on('resize', this.applyCameraLayout, this);
+    this.events.once('shutdown', () => this.scale.off('resize', this.applyCameraLayout, this));
   }
 
   renderContent() {

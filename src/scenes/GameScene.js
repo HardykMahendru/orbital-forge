@@ -10,6 +10,7 @@ import { rollUpgradeChoices } from '../config/upgrades.js';
 import { PlatformAdapter } from '../platform/PlatformAdapter.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
+import { ObjectPool } from '../systems/ObjectPool.js';
 
 const BLOCK_STYLES = {
   STANDARD: { fill: COLORS.BLOCK_STD_FILL, stroke: COLORS.BLOCK_STD_LINE },
@@ -35,6 +36,7 @@ export class GameScene extends Phaser.Scene {
     this.arenaVertices = vertices;
     this.arenaWalls = walls;
 
+    this.initPools();
     this.drawStarfield();
     this.drawArenaBackdrop();
     this.createCoreVisuals();
@@ -58,14 +60,48 @@ export class GameScene extends Phaser.Scene {
     this.createModalOverlay();
     this.setupInput();
     this.applyCameraLayout();
-    this.scale.on('resize', () => this.applyCameraLayout());
+
+    this.scale.on('resize', this.applyCameraLayout, this);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', this.applyCameraLayout, this);
+      this.orbPool.clear();
+      this.xpPool.clear();
+      this.ringPool.clear();
+      this.textPool.clear();
+    });
 
     this.startNewRun();
   }
 
+  initPools() {
+    this.orbPool = new ObjectPool(
+      () => this.add.image(0, 0, 'orb-core').setBlendMode(Phaser.BlendModes.ADD),
+      (s) => s.setActive(false).setVisible(false),
+      90
+    );
+
+    this.xpPool = new ObjectPool(
+      () => this.add.circle(0, 0, 4.5, COLORS.MINT_SHARD).setDepth(14),
+      (s) => s.setActive(false).setVisible(false),
+      80
+    );
+
+    this.ringPool = new ObjectPool(
+      () => this.add.image(0, 0, 'shock-ring').setBlendMode(Phaser.BlendModes.ADD).setDepth(24),
+      (s) => s.setActive(false).setVisible(false),
+      32
+    );
+
+    this.textPool = new ObjectPool(
+      () => this.add.text(0, 0, '', { fontSize: '14px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5).setDepth(28),
+      (t) => t.setActive(false).setVisible(false),
+      32
+    );
+  }
+
   drawStarfield() {
     const g = this.add.graphics().setDepth(0);
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 110; i++) {
       const x = Phaser.Math.Between(-950, 950);
       const y = Phaser.Math.Between(-950, 950);
       if (Math.hypot(x, y) < ARENA.OUTER_RADIUS + 18) continue;
@@ -138,9 +174,9 @@ export class GameScene extends Phaser.Scene {
 
   clearDynamicVisuals() {
     if (this.blocks) this.blocks.forEach((b) => b.label?.destroy());
-    if (this.orbs) this.orbs.forEach((o) => o.sprite?.destroy());
-    if (this.xpOrbs) this.xpOrbs.forEach((x) => x.sprite?.destroy());
-    if (this.floatingTexts) this.floatingTexts.forEach((ft) => ft.text?.destroy());
+    if (this.orbs) this.orbs.forEach((o) => this.orbPool.release(o.sprite));
+    if (this.xpOrbs) this.xpOrbs.forEach((x) => this.xpPool.release(x.sprite));
+    if (this.floatingTexts) this.floatingTexts.forEach((ft) => this.textPool.release(ft.text));
   }
 
   drawArenaBackdrop() {
@@ -174,7 +210,7 @@ export class GameScene extends Phaser.Scene {
     this.coreBody = this.add.circle(0, 0, ARENA.CORE_RADIUS, COLORS.CORE_GOLD, 0.88).setDepth(6);
     this.coreInner = this.add.circle(0, 0, ARENA.CORE_RADIUS * 0.48, COLORS.WHITE, 0.92).setDepth(7);
     this.coreLevelText = this.add.text(0, 0, 'LV 1', {
-      fontSize: '13px',
+      fontSize: '14px',
       fontStyle: 'bold',
       color: '#070b14'
     }).setOrigin(0.5).setDepth(8);
@@ -215,31 +251,31 @@ export class GameScene extends Phaser.Scene {
   }
 
   createHUD() {
-    this.add.rectangle(-ARENA.OUTER_RADIUS + 112, -ARENA.OUTER_RADIUS - 44, 224, 34, 0x0f1b33, 0.92)
+    this.add.rectangle(-ARENA.OUTER_RADIUS + 118, -ARENA.OUTER_RADIUS - 42, 236, 38, 0x0f1b33, 0.92)
       .setStrokeStyle(1, COLORS.SLATE_LINE)
       .setDepth(34);
-    this.hudTopLeft = this.add.text(-ARENA.OUTER_RADIUS + 12, -ARENA.OUTER_RADIUS - 44, '', {
-      fontSize: '15px',
+    this.hudTopLeft = this.add.text(-ARENA.OUTER_RADIUS + 14, -ARENA.OUTER_RADIUS - 42, '', {
+      fontSize: '16px',
       fontStyle: 'bold',
       color: '#ffffff'
     }).setOrigin(0, 0.5).setDepth(35);
 
-    this.add.rectangle(0, -ARENA.OUTER_RADIUS - 44, 168, 34, 0x0f1b33, 0.92)
+    this.add.rectangle(0, -ARENA.OUTER_RADIUS - 42, 168, 38, 0x0f1b33, 0.92)
       .setStrokeStyle(1.5, this.runMode === 'daily' ? COLORS.MINT_SHARD : COLORS.CYAN_GLOW, 0.65)
       .setDepth(34);
-    this.hudTopCenter = this.add.text(0, -ARENA.OUTER_RADIUS - 44, '', {
-      fontSize: '15px',
+    this.hudTopCenter = this.add.text(0, -ARENA.OUTER_RADIUS - 42, '', {
+      fontSize: '16px',
       fontStyle: 'bold',
       color: this.runMode === 'daily' ? '#00f5a0' : '#00f0ff',
       letterSpacing: 1
     }).setOrigin(0.5).setDepth(35);
 
-    this.muteHudBtn = this.add.text(ARENA.OUTER_RADIUS - 102, -ARENA.OUTER_RADIUS - 44, '', {
-      fontSize: '13px',
+    this.muteHudBtn = this.add.text(ARENA.OUTER_RADIUS - 108, -ARENA.OUTER_RADIUS - 42, '', {
+      fontSize: '14px',
       fontStyle: 'bold',
       color: '#00f5a0',
       backgroundColor: '#0f1b33',
-      padding: { x: 10, y: 8 }
+      padding: { x: 12, y: 10 }
     }).setOrigin(1, 0.5).setDepth(35).setInteractive({ useHandCursor: true });
 
     this.muteHudBtn.on('pointerdown', (p, lx, ly, e) => {
@@ -252,12 +288,12 @@ export class GameScene extends Phaser.Scene {
       this.refreshHUD();
     });
 
-    this.pauseBtn = this.add.text(ARENA.OUTER_RADIUS - 8, -ARENA.OUTER_RADIUS - 44, 'II PAUSE', {
-      fontSize: '14px',
+    this.pauseBtn = this.add.text(ARENA.OUTER_RADIUS - 4, -ARENA.OUTER_RADIUS - 42, 'II PAUSE', {
+      fontSize: '15px',
       fontStyle: 'bold',
       color: '#e2e8f0',
       backgroundColor: '#0f1b33',
-      padding: { x: 12, y: 8 }
+      padding: { x: 14, y: 10 }
     }).setOrigin(1, 0.5).setDepth(35).setInteractive({ useHandCursor: true });
 
     this.pauseBtn.on('pointerdown', (p, lx, ly, e) => {
@@ -266,19 +302,19 @@ export class GameScene extends Phaser.Scene {
       this.togglePause();
     });
 
-    this.xpBarBg = this.add.rectangle(0, ARENA.OUTER_RADIUS + 26, 440, 11, 0x0f1b33)
+    this.xpBarBg = this.add.rectangle(0, ARENA.OUTER_RADIUS + 26, 460, 12, 0x0f1b33)
       .setStrokeStyle(1, COLORS.SLATE_LINE)
       .setDepth(35);
-    this.xpBarFill = this.add.rectangle(-220, ARENA.OUTER_RADIUS + 26, 0, 9, COLORS.MINT_SHARD)
+    this.xpBarFill = this.add.rectangle(-230, ARENA.OUTER_RADIUS + 26, 0, 10, COLORS.MINT_SHARD)
       .setOrigin(0, 0.5)
       .setDepth(36);
 
-    this.actionBtn = this.add.text(0, ARENA.OUTER_RADIUS + 58, '', {
-      fontSize: '15px',
+    this.actionBtn = this.add.text(0, ARENA.OUTER_RADIUS + 62, '', {
+      fontSize: '17px',
       fontStyle: 'bold',
       color: '#00f0ff',
       backgroundColor: '#0f1b33',
-      padding: { x: 18, y: 8 }
+      padding: { x: 22, y: 10 }
     }).setOrigin(0.5).setDepth(35).setInteractive({ useHandCursor: true });
 
     this.actionBtn.on('pointerdown', (p, lx, ly, e) => {
@@ -319,7 +355,7 @@ export class GameScene extends Phaser.Scene {
     this.muteHudBtn.setColor(save.settings.muted ? '#ff2a85' : '#00f5a0');
 
     const xpRatio = Math.min(1, this.xp / this.xpNext);
-    this.xpBarFill.width = 440 * xpRatio;
+    this.xpBarFill.width = 460 * xpRatio;
 
     if (this.phase === 'AIMING') {
       this.actionBtn.setText(`ORBS: ${this.mods.orbCount}  •  DMG: ${Math.round(PHYSICS.BASE_ORB_DAMAGE * this.mods.damageMult)}  •  DRAG TO FIRE`);
@@ -345,7 +381,7 @@ export class GameScene extends Phaser.Scene {
     AudioSystem.playLevelUp();
 
     const banner = this.add.text(0, -ARENA.OUTER_RADIUS + 18, `ACHIEVEMENT: ${unlocked.name} (+${unlocked.reward} ♦)`, {
-      fontSize: '14px',
+      fontSize: '15px',
       fontStyle: 'bold',
       color: '#070b14',
       backgroundColor: '#00f5a0',
@@ -514,11 +550,13 @@ export class GameScene extends Phaser.Scene {
     const isPierce = pierceModulo > 0 && this.shotCounter % pierceModulo === 0;
     const orbColor = isPierce ? COLORS.MINT_SHARD : this.equippedSkin.color;
 
-    const sprite = this.add.image(0, 0, 'orb-core')
+    const sprite = this.orbPool.acquire()
+      .setPosition(0, 0)
       .setDepth(15)
-      .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(orbColor)
-      .setScale(0.72);
+      .setScale(0.72)
+      .setActive(true)
+      .setVisible(true);
 
     this.orbs.push({
       x: this.aimDir.x * (ARENA.CORE_RADIUS * 0.5),
@@ -539,11 +577,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnMiniOrb(x, y, vx, vy) {
-    const sprite = this.add.image(x, y, 'orb-core')
+    const sprite = this.orbPool.acquire()
+      .setPosition(x, y)
       .setDepth(14)
-      .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(COLORS.MAGENTA_HAZARD)
-      .setScale(0.48);
+      .setScale(0.48)
+      .setActive(true)
+      .setVisible(true);
 
     this.orbs.push({
       x,
@@ -639,12 +679,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnShockwave(x, y, color, maxScale = 2.2) {
-    const ring = this.add.image(x, y, 'shock-ring')
-      .setDepth(24)
-      .setBlendMode(Phaser.BlendModes.ADD)
+    const ring = this.ringPool.acquire()
+      .setPosition(x, y)
       .setTint(color)
       .setScale(0.25)
-      .setAlpha(0.85);
+      .setAlpha(0.85)
+      .setActive(true)
+      .setVisible(true);
 
     this.tweens.add({
       targets: ring,
@@ -652,7 +693,7 @@ export class GameScene extends Phaser.Scene {
       alpha: 0,
       duration: 320,
       ease: 'Cubic.easeOut',
-      onComplete: () => ring.destroy()
+      onComplete: () => this.ringPool.release(ring)
     });
   }
 
@@ -772,12 +813,10 @@ export class GameScene extends Phaser.Scene {
     const shardCount = isBoss ? 6 : 2;
     const xpPerShard = Math.round((isBoss ? 12 : 6) * this.mods.xpMult);
     for (let i = 0; i < shardCount; i++) {
-      const sprite = this.add.circle(
-        block.x + Phaser.Math.Between(-12, 12),
-        block.y + Phaser.Math.Between(-12, 12),
-        4.5,
-        COLORS.MINT_SHARD
-      ).setDepth(14);
+      const sprite = this.xpPool.acquire()
+        .setPosition(block.x + Phaser.Math.Between(-12, 12), block.y + Phaser.Math.Between(-12, 12))
+        .setActive(true)
+        .setVisible(true);
       this.xpOrbs.push({ sprite, value: xpPerShard, age: 0 });
     }
     this.checkAchievements();
@@ -1045,12 +1084,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnFloatingText(x, y, msg, color) {
-    if (this.floatingTexts.length > 28) return;
-    const text = this.add.text(x, y, msg, {
-      fontSize: '13px',
-      fontStyle: 'bold',
-      color
-    }).setOrigin(0.5).setDepth(28);
+    if (this.floatingTexts.length > 22) return;
+    const text = this.textPool.acquire()
+      .setPosition(x, y)
+      .setText(msg)
+      .setColor(color)
+      .setAlpha(1)
+      .setActive(true)
+      .setVisible(true);
     this.floatingTexts.push({ text, life: 0.42 });
   }
 
@@ -1117,7 +1158,7 @@ export class GameScene extends Phaser.Scene {
       ft.text.y -= 28 * dt;
       ft.text.setAlpha(Math.max(0, ft.life / 0.42));
       if (ft.life <= 0) {
-        ft.text.destroy();
+        this.textPool.release(ft.text);
         this.floatingTexts.splice(i, 1);
       }
     }
@@ -1131,7 +1172,7 @@ export class GameScene extends Phaser.Scene {
       if (dist <= pullSpeed * dt + ARENA.CORE_RADIUS * 0.5) {
         AudioSystem.playXP();
         this.gainXP(xo.value);
-        s.destroy();
+        this.xpPool.release(s);
         this.xpOrbs.splice(i, 1);
         this.refreshHUD();
       } else {
@@ -1210,14 +1251,14 @@ export class GameScene extends Phaser.Scene {
       }
 
       if (orb.state === 'RETURNED') {
-        orb.sprite.destroy();
+        this.orbPool.release(orb.sprite);
         this.orbs.splice(i, 1);
         continue;
       }
 
       orb.sprite.setPosition(orb.x, orb.y);
       orb.trail.push({ x: orb.x, y: orb.y });
-      if (orb.trail.length > 7) orb.trail.shift();
+      if (orb.trail.length > 6) orb.trail.shift();
 
       if (orb.trail.length > 1) {
         const trailColor = orb.isMini ? COLORS.MAGENTA_HAZARD : (orb.pierce ? COLORS.MINT_SHARD : this.equippedSkin.color);
@@ -1253,7 +1294,7 @@ export class GameScene extends Phaser.Scene {
   applyCameraLayout() {
     const cam = this.cameras.main;
     const { width, height } = this.scale;
-    const zoom = Math.min(width / ARENA.LOGICAL_DESIGN_SIZE, height / (ARENA.LOGICAL_DESIGN_SIZE + 80));
+    const zoom = Math.min(width / ARENA.LOGICAL_DESIGN_SIZE, height / (ARENA.LOGICAL_DESIGN_SIZE + 120));
     cam.setZoom(Math.max(0.25, zoom));
     cam.centerOn(0, 0);
   }
