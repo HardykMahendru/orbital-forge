@@ -1,0 +1,27 @@
+export const COLORS = {
+  BG_DEEP: 0x070b14,
+  BG_RING: 0x0d1526,
+  CYAN_GLOW: 0x00f0ff,
+  CORE_GOLD: 0xffb703,
+  AMBER_HOT: 0xff6b35,
+  MAGENTA_HAZARD: 0xff2a85,
+  VIOLET_EPIC: 0x9b5de5,
+  MINT_SHARD: 0x00f5a0,
+  SLATE_LINE: 0x1e2d4a,
+  WHITE: 0xffffff
+};
+
+export const ARENA = {
+  OUTER_RADIUS: 380,
+  CORE_SHIELD_RADIUS: 78,
+  CORE_RADIUS: 42,
+  LOGICAL_DESIGN_SIZE: 920
+};
+
+export const PHYSICS = {
+  ORB_RADIUS: 8,
+  ORB_SPEED: 760,
+  SUBSTEPS: 4,
+  MIN_AIM_PULL: 24,
+  MAX_AIM_PULL: 160
+};
