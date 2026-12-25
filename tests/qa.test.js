@@ -14,12 +14,20 @@ test('Waves 1 through 20 generate valid finite monoliths without collisions out 
   for (let w = 1; w <= 20; w++) {
     const spawned = generateWave(w, blocks, rng);
     assert.ok(spawned.length >= 1, `Wave ${w} must spawn blocks`);
+    if (w % 5 === 0) {
+      assert.ok(spawned.some((b) => b.type === 'BOSS'), `Wave ${w} must spawn a BOSS`);
+    }
     for (const b of spawned) {
       assert.ok(Number.isFinite(b.hp) && b.hp > 0);
       assert.ok(b.lane >= 0 && b.lane < ARENA.SIDES);
       assert.ok(b.dist <= ARENA.SPAWN_RADIUS);
     }
-    blocks = blocks.concat(spawned);
+
+    // Advance existing blocks inward between waves just like GameScene does
+    blocks = blocks
+      .concat(spawned)
+      .map((b) => ({ ...b, dist: b.dist - 48 }))
+      .filter((b) => b.dist > ARENA.CORE_RADIUS);
   }
 });
 
