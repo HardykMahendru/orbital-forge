@@ -1328,6 +1328,7 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const container = this.add.container(0, 0).setDepth(45);
     let dismissed = false;
+    let sawAiming = this.phase === "AIMING";
     let startWx = 0;
     let startWy = 0;
     let tracking = false;
@@ -1362,7 +1363,6 @@ export class GameScene extends Phaser.Scene {
       alpha: 0.35,
       duration: 950,
       repeat: -1,
-      yoyo: false,
       ease: "Cubic.easeOut"
     });
 
@@ -1373,16 +1373,37 @@ export class GameScene extends Phaser.Scene {
 
     let toastTween = null;
 
+    const cleanupListeners = () => {
+      this.events.off("update", onUpdate);
+      this.input.off("pointerdown", onDown);
+      this.input.off("pointermove", onMove);
+      this.input.off("pointerup", onUp);
+    };
+
     const dismiss = () => {
       if (dismissed) return;
       dismissed = true;
       handTween.stop();
+      cleanupListeners();
       this.tweens.add({
         targets: container,
         alpha: 0,
-        duration: 280,
+        duration: 220,
         onComplete: () => container.destroy()
       });
+    };
+
+    const onUpdate = () => {
+      if (dismissed) return;
+      if (this.phase === "AIMING") sawAiming = true;
+      if (
+        (sawAiming && this.phase !== "AIMING") ||
+        (this.orbs && this.orbs.length > 0) ||
+        (this.pendingShots && this.pendingShots > 0) ||
+        (typeof this.wave === "number" && this.wave > 1)
+      ) {
+        dismiss();
+      }
     };
 
     const onDown = (p) => {
@@ -1405,13 +1426,8 @@ export class GameScene extends Phaser.Scene {
       if (!tracking) return;
       tracking = false;
       if (dismissed) return;
-      if (this.phase !== "AIMING") {
-        dismiss();
-        return;
-      }
       const w = cam.getWorldPoint(p.x, p.y);
-      const pullDist = Math.hypot(w.x - startWx, w.y - startWy);
-      if (pullDist >= 24) {
+      if (Math.hypot(w.x - startWx, w.y - startWy) >= 24 || this.phase !== "AIMING") {
         dismiss();
       } else if (Math.hypot(w.x, w.y) < 350) {
         tapToast.setPosition(
@@ -1430,16 +1446,14 @@ export class GameScene extends Phaser.Scene {
       }
     };
 
+    this.events.on("update", onUpdate);
     this.input.on("pointerdown", onDown);
     this.input.on("pointermove", onMove);
     this.input.on("pointerup", onUp);
     this.events.once("shutdown", () => {
       handTween.stop();
       if (toastTween) toastTween.stop();
-      this.input.off("pointerdown", onDown);
-      this.input.off("pointermove", onMove);
-      this.input.off("pointerup", onUp);
+      cleanupListeners();
     });
   }
-
 }
