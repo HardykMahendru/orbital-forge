@@ -1124,46 +1124,97 @@ export class GameScene extends Phaser.Scene {
     for (const b of this.blocks) {
       if (b.hp <= 0) continue;
       const style = BLOCK_STYLES[b.type];
-      const cos = Math.cos(b.angle);
-      const sin = Math.sin(b.angle);
+      const dist = Math.hypot(b.x, b.y) || 1;
+      const fx = -b.x / dist;
+      const fy = -b.y / dist;
+      const rx = -fy;
+      const ry = fx;
+      const w = b.halfW;
+      const h = b.halfH;
+      const pt = (s, f) => ({
+        x: b.x + s * w * rx + f * h * fx,
+        y: b.y + s * w * ry + f * h * fy
+      });
 
-      const corners = [
-        { lx: -b.halfW, ly: -b.halfH },
-        { lx: b.halfW, ly: -b.halfH },
-        { lx: b.halfW, ly: b.halfH },
-        { lx: -b.halfW, ly: b.halfH }
-      ].map((c) => ({
-        x: b.x + c.lx * cos - c.ly * sin,
-        y: b.y + c.lx * sin + c.ly * cos
-      }));
+      const strokeColor = b.chilled ? COLORS.ICE_CRYO : style.stroke;
+      const fillColor = b.flashTimer > 0 ? COLORS.WHITE : style.fill;
+      let hull;
 
-      this.blockGraphics.fillStyle(b.flashTimer > 0 ? COLORS.WHITE : style.fill, 0.94);
-      this.blockGraphics.fillPoints(corners, true);
-      this.blockGraphics.lineStyle(b.type === 'BOSS' ? 3.5 : 2, b.chilled ? COLORS.ICE_CRYO : style.stroke, 1);
-      this.blockGraphics.strokePoints(corners, true, true);
+      if (b.type === "ARMORED") {
+        hull = [
+          pt(-0.85, 1.28), pt(-0.35, 0.85), pt(0.35, 0.85), pt(0.85, 1.28),
+          pt(1.16, 0.35), pt(1.06, -0.82), pt(0.45, -1.05),
+          pt(-0.45, -1.05), pt(-1.06, -0.82), pt(-1.16, 0.35)
+        ];
+      } else if (b.type === "SPLITTER") {
+        hull = [
+          pt(-0.62, 1.25), pt(0, 0.72), pt(0.62, 1.25),
+          pt(0.75, 0.45), pt(1.28, 0.0), pt(0.75, -0.45),
+          pt(0.88, -1.08), pt(0, -0.7), pt(-0.88, -1.08),
+          pt(-0.75, -0.45), pt(-1.28, 0.0), pt(-0.75, 0.45)
+        ];
+      } else if (b.type === "REPAIR") {
+        hull = [
+          pt(0, 1.15), pt(0.55, 0.55), pt(1.24, -0.05),
+          pt(0.65, -0.88), pt(0, -0.58), pt(-0.65, -0.88),
+          pt(-1.24, -0.05), pt(-0.55, 0.55)
+        ];
+      } else if (b.type === "BOSS") {
+        hull = [
+          pt(-0.78, 1.32), pt(-0.35, 0.92), pt(0, 1.22), pt(0.35, 0.92), pt(0.78, 1.32),
+          pt(1.05, 0.55), pt(1.26, -0.25), pt(0.95, -0.98), pt(0.35, -0.78),
+          pt(0, -1.08), pt(-0.35, -0.78), pt(-0.95, -0.98), pt(-1.26, -0.25), pt(-1.05, 0.55)
+        ];
+      } else {
+        // STANDARD: Horned Void Raider
+        hull = [
+          pt(-0.62, 1.22), pt(0, 0.78), pt(0.62, 1.22),
+          pt(1.08, 0.28), pt(1.14, -0.76), pt(0.42, -0.95),
+          pt(0, -0.58), pt(-0.42, -0.95), pt(-1.14, -0.76), pt(-1.08, 0.28)
+        ];
+      }
 
-      if (b.type === 'ARMORED') {
-        this.blockGraphics.lineStyle(1.5, COLORS.AMBER_HOT, 0.6);
-        this.blockGraphics.lineBetween(
-          b.x - cos * (b.halfW - 5) - sin * (b.halfH - 6),
-          b.y - sin * (b.halfW - 5) + cos * (b.halfH - 6),
-          b.x - cos * (b.halfW - 5) + sin * (b.halfH - 6),
-          b.y - sin * (b.halfW - 5) - cos * (b.halfH - 6)
-        );
-      } else if (b.type === 'SPLITTER') {
-        this.blockGraphics.lineStyle(1.5, COLORS.MAGENTA_HAZARD, 0.65);
-        this.blockGraphics.lineBetween(
-          b.x - cos * b.halfW,
-          b.y - sin * b.halfW,
-          b.x + cos * b.halfW,
-          b.y + sin * b.halfW
-        );
-      } else if (b.type === 'REPAIR') {
-        this.blockGraphics.lineStyle(1.5, COLORS.VIOLET_EPIC, 0.75);
-        this.blockGraphics.strokeCircle(b.x, b.y, 13);
-      } else if (b.type === 'BOSS') {
-        this.blockGraphics.lineStyle(2, COLORS.CORE_GOLD, 0.55);
-        this.blockGraphics.strokeCircle(b.x, b.y, 20);
+      this.blockGraphics.fillStyle(fillColor, 0.95);
+      this.blockGraphics.fillPoints(hull, true);
+      this.blockGraphics.lineStyle(b.type === "BOSS" ? 3.5 : 2.2, strokeColor, 1);
+      this.blockGraphics.strokePoints(hull, true, true);
+
+      // Menacing villain accents (kept off center so HP number stays 100% readable)
+      if (b.type === "STANDARD") {
+        const eL = pt(-0.52, 0.52);
+        const eR = pt(0.52, 0.52);
+        this.blockGraphics.fillStyle(COLORS.MAGENTA_HAZARD, 0.95);
+        this.blockGraphics.fillCircle(eL.x, eL.y, 2.4);
+        this.blockGraphics.fillCircle(eR.x, eR.y, 2.4);
+      } else if (b.type === "ARMORED") {
+        const pL1 = pt(-1.0, 0.65), pL2 = pt(-0.92, -0.65);
+        const pR1 = pt(1.0, 0.65), pR2 = pt(0.92, -0.65);
+        this.blockGraphics.lineStyle(3, COLORS.AMBER_HOT, 0.85);
+        this.blockGraphics.lineBetween(pL1.x, pL1.y, pL2.x, pL2.y);
+        this.blockGraphics.lineBetween(pR1.x, pR1.y, pR2.x, pR2.y);
+        const eL = pt(-0.45, 0.65), eR = pt(0.45, 0.65);
+        this.blockGraphics.fillStyle(COLORS.AMBER_HOT, 1);
+        this.blockGraphics.fillCircle(eL.x, eL.y, 2.6);
+        this.blockGraphics.fillCircle(eR.x, eR.y, 2.6);
+      } else if (b.type === "SPLITTER") {
+        const cL = pt(-0.66, 0.0), cR = pt(0.66, 0.0);
+        this.blockGraphics.fillStyle(COLORS.MAGENTA_HAZARD, 0.95);
+        this.blockGraphics.fillCircle(cL.x, cL.y, 3.2);
+        this.blockGraphics.fillCircle(cR.x, cR.y, 3.2);
+      } else if (b.type === "REPAIR") {
+        const nL = pt(-0.9, -0.05), nR = pt(0.9, -0.05);
+        this.blockGraphics.fillStyle(COLORS.MINT_SHARD, 0.95);
+        this.blockGraphics.fillCircle(nL.x, nL.y, 2.8);
+        this.blockGraphics.fillCircle(nR.x, nR.y, 2.8);
+        this.blockGraphics.lineStyle(1.4, COLORS.VIOLET_EPIC, 0.65);
+        this.blockGraphics.strokeCircle(b.x, b.y, Math.max(w, h) * 0.92);
+      } else if (b.type === "BOSS") {
+        const eL = pt(-0.64, 0.45), eR = pt(0.64, 0.45);
+        this.blockGraphics.fillStyle(COLORS.CORE_GOLD, 1);
+        this.blockGraphics.fillCircle(eL.x, eL.y, 4);
+        this.blockGraphics.fillCircle(eR.x, eR.y, 4);
+        this.blockGraphics.lineStyle(2, COLORS.CORE_GOLD, 0.65);
+        this.blockGraphics.strokeCircle(b.x, b.y, Math.max(w, h) * 0.85);
       }
     }
   }
