@@ -97,7 +97,7 @@ export class GameScene extends Phaser.Scene {
     );
 
     this.textPool = new ObjectPool(
-      () => this.add.text(0, 0, '', { fontSize: '14px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5).setDepth(28),
+      () => this.add.text(0, 0, '', { fontSize: '18px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5).setDepth(28),
       (t) => t.setActive(false).setVisible(false),
       32
     );
@@ -226,7 +226,7 @@ export class GameScene extends Phaser.Scene {
     this.coreBody = this.add.circle(0, 0, ARENA.CORE_RADIUS, COLORS.CORE_GOLD, 0.88).setDepth(6);
     this.coreInner = this.add.circle(0, 0, ARENA.CORE_RADIUS * 0.48, COLORS.WHITE, 0.92).setDepth(7);
     this.coreLevelText = this.add.text(0, 0, 'LV 1', {
-      fontSize: '14px',
+      fontSize: '18px',
       fontStyle: 'bold',
       color: '#070b14'
     }).setOrigin(0.5).setDepth(8);
@@ -271,7 +271,7 @@ export class GameScene extends Phaser.Scene {
       .setStrokeStyle(1, COLORS.SLATE_LINE)
       .setDepth(34);
     this.hudTopLeft = this.add.text(-ARENA.OUTER_RADIUS + 14, -ARENA.OUTER_RADIUS - 42, '', {
-      fontSize: '16px',
+      fontSize: '18px',
       fontStyle: 'bold',
       color: '#ffffff'
     }).setOrigin(0, 0.5).setDepth(35);
@@ -280,14 +280,14 @@ export class GameScene extends Phaser.Scene {
       .setStrokeStyle(1.5, this.runMode === 'daily' ? COLORS.MINT_SHARD : COLORS.CYAN_GLOW, 0.65)
       .setDepth(34);
     this.hudTopCenter = this.add.text(0, -ARENA.OUTER_RADIUS - 42, '', {
-      fontSize: '16px',
+      fontSize: '18px',
       fontStyle: 'bold',
       color: this.runMode === 'daily' ? '#00f5a0' : '#00f0ff',
       letterSpacing: 1
     }).setOrigin(0.5).setDepth(35);
 
     this.muteHudBtn = this.add.text(ARENA.OUTER_RADIUS - 108, -ARENA.OUTER_RADIUS - 42, '', {
-      fontSize: '14px',
+      fontSize: '18px',
       fontStyle: 'bold',
       color: '#00f5a0',
       backgroundColor: '#0f1b33',
@@ -305,7 +305,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.pauseBtn = this.add.text(ARENA.OUTER_RADIUS - 4, -ARENA.OUTER_RADIUS - 42, 'II PAUSE', {
-      fontSize: '15px',
+      fontSize: '17px',
       fontStyle: 'bold',
       color: '#e2e8f0',
       backgroundColor: '#0f1b33',
@@ -397,7 +397,7 @@ export class GameScene extends Phaser.Scene {
     AudioSystem.playLevelUp();
 
     const banner = this.add.text(0, -ARENA.OUTER_RADIUS + 18, `ACHIEVEMENT: ${unlocked.name} (+${unlocked.reward} ♦)`, {
-      fontSize: '15px',
+      fontSize: '17px',
       fontStyle: 'bold',
       color: '#070b14',
       backgroundColor: '#00f5a0',
@@ -889,13 +889,13 @@ export class GameScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true });
 
       const tag = this.add.text(-216, -27, `[${upg.tag}]`, {
-        fontSize: '12px',
+        fontSize: '17px',
         fontStyle: 'bold',
         color: upg.color
       }).setOrigin(0, 0.5);
 
       const rank = this.add.text(216, -27, `RANK ${stackNow + 1}/${upg.maxStacks}`, {
-        fontSize: '12px',
+        fontSize: '17px',
         fontStyle: 'bold',
         color: '#94a3b8'
       }).setOrigin(1, 0.5);
@@ -907,7 +907,7 @@ export class GameScene extends Phaser.Scene {
       }).setOrigin(0, 0.5);
 
       const desc = this.add.text(-216, 27, upg.desc, {
-        fontSize: '14px',
+        fontSize: '18px',
         color: '#cbd5e1'
       }).setOrigin(0, 0.5);
 

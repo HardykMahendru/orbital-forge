@@ -35,7 +35,7 @@ export class HangarScene extends Phaser.Scene {
 
     tabs.forEach((t) => {
       const btn = this.add.text(t.x, -242, t.label, {
-        fontSize: '14px',
+        fontSize: '18px',
         fontStyle: 'bold',
         color: '#94a3b8',
         backgroundColor: '#0f1b33',
@@ -57,7 +57,7 @@ export class HangarScene extends Phaser.Scene {
     this.contentGroup = this.add.container(0, 0);
 
     const backBtn = this.add.text(0, 355, 'BACK TO MENU', {
-      fontSize: '17px',
+      fontSize: '19px',
       fontStyle: 'bold',
       color: '#00f0ff',
       backgroundColor: '#132038',
@@ -102,19 +102,19 @@ export class HangarScene extends Phaser.Scene {
           .setStrokeStyle(1.5, maxed ? COLORS.MINT_SHARD : COLORS.SLATE_LINE);
 
         const title = this.add.text(-248, y - 16, `${bp.name}  [RANK ${rank}/${bp.maxRank}]`, {
-          fontSize: '16px',
+          fontSize: '18px',
           fontStyle: 'bold',
           color: '#ffffff'
         }).setOrigin(0, 0.5);
 
         const desc = this.add.text(-248, y + 14, bp.desc, {
-          fontSize: '13px',
+          fontSize: '18px',
           color: '#94a3b8'
         }).setOrigin(0, 0.5);
 
         const btnLabel = maxed ? 'MAXED' : `UPGRADE ♦ ${cost}`;
         const buyBtn = this.add.text(245, y, btnLabel, {
-          fontSize: '14px',
+          fontSize: '18px',
           fontStyle: 'bold',
           color: maxed ? '#00f5a0' : (canAfford ? '#ffb703' : '#64748b'),
           backgroundColor: canAfford ? '#1c2d4a' : '#0b1324',
@@ -145,19 +145,19 @@ export class HangarScene extends Phaser.Scene {
 
         const preview = this.add.image(-220, y, 'orb-core').setTint(skin.color).setScale(1.1);
         const title = this.add.text(-180, y - 14, skin.name, {
-          fontSize: '17px',
+          fontSize: '19px',
           fontStyle: 'bold',
           color: skin.hex
         }).setOrigin(0, 0.5);
 
         const sub = this.add.text(-180, y + 14, unlocked ? (equipped ? 'Currently Equipped' : 'Unlocked') : `Unlock: ${skin.unlockText}`, {
-          fontSize: '13px',
+          fontSize: '18px',
           color: '#94a3b8'
         }).setOrigin(0, 0.5);
 
         const actionLabel = equipped ? 'EQUIPPED' : (unlocked ? 'EQUIP' : (skin.cost > 0 ? `UNLOCK ♦ ${skin.cost}` : 'LOCKED'));
         const actionBtn = this.add.text(245, y, actionLabel, {
-          fontSize: '14px',
+          fontSize: '18px',
           fontStyle: 'bold',
           color: equipped ? '#00f5a0' : (unlocked || canBuy ? '#00f0ff' : '#64748b'),
           backgroundColor: unlocked || canBuy ? '#1c2d4a' : '#0b1324',
@@ -185,18 +185,18 @@ export class HangarScene extends Phaser.Scene {
           .setStrokeStyle(1.5, done ? COLORS.MINT_SHARD : COLORS.SLATE_LINE);
 
         const title = this.add.text(-248, y - 12, ach.name, {
-          fontSize: '15px',
+          fontSize: '18px',
           fontStyle: 'bold',
           color: done ? '#00f5a0' : '#ffffff'
         }).setOrigin(0, 0.5);
 
         const desc = this.add.text(-248, y + 13, ach.desc, {
-          fontSize: '12px',
+          fontSize: '18px',
           color: '#94a3b8'
         }).setOrigin(0, 0.5);
 
         const badge = this.add.text(245, y, done ? 'UNLOCKED' : `+${ach.reward} ♦`, {
-          fontSize: '14px',
+          fontSize: '18px',
           fontStyle: 'bold',
           color: done ? '#00f5a0' : '#ffb703'
         }).setOrigin(1, 0.5);

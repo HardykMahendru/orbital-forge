@@ -72,7 +72,7 @@ export class MenuScene extends Phaser.Scene {
     const dailyScore = save.dailyBest.date === today ? save.dailyBest.score : 0;
 
     this.add.text(0, -280, 'PROTOCOL // 12-SECTOR DEFENSE', {
-      fontSize: '13px',
+      fontSize: '15px',
       fontStyle: 'bold',
       color: '#00f0ff',
       letterSpacing: 3
@@ -95,7 +95,7 @@ export class MenuScene extends Phaser.Scene {
       0,
       -118,
       `BEST WAVE: ${save.bestWave}   •   HIGH SCORE: ${save.highScore}   •   ♦ ${save.starShards}`,
-      { fontSize: '13px', fontStyle: 'bold', color: '#ffb703' }
+      { fontSize: '15px', fontStyle: 'bold', color: '#ffb703' }
     ).setOrigin(0.5).setDepth(11);
 
     // Primary CTA
@@ -127,12 +127,12 @@ export class MenuScene extends Phaser.Scene {
       .setDepth(10)
       .setInteractive({ useHandCursor: true });
     this.add.text(-108, 28, 'DAILY PROTOCOL', {
-      fontSize: '14px',
+      fontSize: '16px',
       fontStyle: 'bold',
       color: '#00f5a0'
     }).setOrigin(0.5).setDepth(11);
     this.add.text(-108, 46, `1.5x ♦  •  BEST ${dailyScore}`, {
-      fontSize: '11px',
+      fontSize: '15px',
       color: '#cbd5e1'
     }).setOrigin(0.5).setDepth(11);
 
@@ -143,12 +143,12 @@ export class MenuScene extends Phaser.Scene {
       .setDepth(10)
       .setInteractive({ useHandCursor: true });
     this.add.text(108, 28, 'FORGE HANGAR', {
-      fontSize: '14px',
+      fontSize: '16px',
       fontStyle: 'bold',
       color: '#ffb703'
     }).setOrigin(0.5).setDepth(11);
     this.add.text(108, 46, `UPGRADES & SKINS`, {
-      fontSize: '11px',
+      fontSize: '15px',
       color: '#cbd5e1'
     }).setOrigin(0.5).setDepth(11);
 
@@ -205,13 +205,13 @@ export class MenuScene extends Phaser.Scene {
 
     steps.forEach((s) => {
       this.add.text(s.x, 203, s.num, {
-        fontSize: '13px',
+        fontSize: '15px',
         fontStyle: 'bold',
         color: '#00f5a0'
       }).setOrigin(0.5).setDepth(11);
 
       this.add.text(s.x, 234, s.desc, {
-        fontSize: '12px',
+        fontSize: '16px',
         color: '#94a3b8',
         align: 'center'
       }).setOrigin(0.5).setDepth(11);
@@ -230,7 +230,7 @@ export class MenuScene extends Phaser.Scene {
 
   makeToggleBtn(x, y, onClick) {
     const btn = this.add.text(x, y, '', {
-      fontSize: '13px',
+      fontSize: '15px',
       fontStyle: 'bold',
       color: '#cbd5e1',
       backgroundColor: '#0f1b33',

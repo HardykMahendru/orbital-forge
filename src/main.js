@@ -17,8 +17,13 @@ if (!Phaser.GameObjects.GameObjectFactory.prototype.__hiDpiTextPatched) {
   const origText = Phaser.GameObjects.GameObjectFactory.prototype.text;
   Phaser.GameObjects.GameObjectFactory.prototype.text = function (x, y, text, style) {
     const nextStyle = style ? { ...style } : {};
+    if (!nextStyle.fontFamily) {
+      nextStyle.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+    }
     if (!nextStyle.resolution) {
-      nextStyle.resolution = Math.max(2, getDpr());
+      const { w } = getViewportSize();
+      const approxZoom = (w * getDpr()) / 820;
+      nextStyle.resolution = Math.min(2, Math.max(1.25, approxZoom * 1.15));
     }
     return origText.call(this, x, y, text, nextStyle);
   };
