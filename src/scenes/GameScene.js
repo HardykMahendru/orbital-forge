@@ -1393,10 +1393,22 @@ export class GameScene extends Phaser.Scene {
       tracking = true;
     };
 
+    const onMove = (p) => {
+      if (!tracking || dismissed) return;
+      const w = cam.getWorldPoint(p.x, p.y);
+      if (Math.hypot(w.x - startWx, w.y - startWy) >= 24) {
+        dismiss();
+      }
+    };
+
     const onUp = (p) => {
       if (!tracking) return;
       tracking = false;
-      if (dismissed || this.phase !== "AIMING") return;
+      if (dismissed) return;
+      if (this.phase !== "AIMING") {
+        dismiss();
+        return;
+      }
       const w = cam.getWorldPoint(p.x, p.y);
       const pullDist = Math.hypot(w.x - startWx, w.y - startWy);
       if (pullDist >= 24) {
@@ -1419,11 +1431,13 @@ export class GameScene extends Phaser.Scene {
     };
 
     this.input.on("pointerdown", onDown);
+    this.input.on("pointermove", onMove);
     this.input.on("pointerup", onUp);
     this.events.once("shutdown", () => {
       handTween.stop();
       if (toastTween) toastTween.stop();
       this.input.off("pointerdown", onDown);
+      this.input.off("pointermove", onMove);
       this.input.off("pointerup", onUp);
     });
   }
