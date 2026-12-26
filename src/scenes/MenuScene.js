@@ -104,7 +104,7 @@ export class MenuScene extends Phaser.Scene {
       .setDepth(10)
       .setInteractive({ useHandCursor: true });
 
-    const playLabel = this.add.text(0, -40, 'LAUNCH FORGE', {
+    const playLabel = this.add.text(0, -40, 'PLAY', {
       fontSize: '23px',
       fontStyle: 'bold',
       color: '#00f0ff',
@@ -126,7 +126,7 @@ export class MenuScene extends Phaser.Scene {
       .setStrokeStyle(1.5, COLORS.MINT_SHARD)
       .setDepth(10)
       .setInteractive({ useHandCursor: true });
-    this.add.text(-108, 28, 'DAILY PROTOCOL', {
+    this.add.text(-108, 28, 'DAILY CHALLENGE', {
       fontSize: '16px',
       fontStyle: 'bold',
       color: '#00f5a0'
@@ -142,12 +142,12 @@ export class MenuScene extends Phaser.Scene {
       .setStrokeStyle(1.5, COLORS.CORE_GOLD)
       .setDepth(10)
       .setInteractive({ useHandCursor: true });
-    this.add.text(108, 28, 'FORGE HANGAR', {
+    this.add.text(108, 28, 'UPGRADES', {
       fontSize: '16px',
       fontStyle: 'bold',
       color: '#ffb703'
     }).setOrigin(0.5).setDepth(11);
-    this.add.text(108, 46, `UPGRADES & SKINS`, {
+    this.add.text(108, 46, `POWER-UPS & SKINS`, {
       fontSize: '15px',
       color: '#cbd5e1'
     }).setOrigin(0.5).setDepth(11);

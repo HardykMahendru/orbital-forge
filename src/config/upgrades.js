@@ -4,7 +4,7 @@ export const UPGRADES = [
     name: 'TWIN FORGE',
     tag: 'VOLLEY',
     color: '#00f0ff',
-    desc: '+2 Forge Orbs added to every volley.',
+    desc: '+2 balls added to every shot.',
     maxStacks: 8,
     apply: (mods) => { mods.orbCount += 2; }
   },
@@ -22,7 +22,7 @@ export const UPGRADES = [
     name: 'ARC LIGHTNING',
     tag: 'TECH',
     color: '#38bdf8',
-    desc: 'Impacts zap up to 2 nearby monoliths (+1 target/stack).',
+    desc: 'Impacts zap up to 2 nearby blocks (+1 target/stack).',
     maxStacks: 4,
     apply: (mods) => { mods.lightningChains += 1; }
   },
@@ -31,7 +31,7 @@ export const UPGRADES = [
     name: 'PLASMA SPLITTER',
     tag: 'CHAOS',
     color: '#ff2a85',
-    desc: 'Every 4th monolith hit spawns a mini-orb (faster per stack).',
+    desc: 'Every 4th block hit spawns a mini-orb (faster per stack).',
     maxStacks: 3,
     apply: (mods) => { mods.splitTrigger = Math.max(2, (mods.splitTrigger || 5) - 1); }
   },
@@ -40,7 +40,7 @@ export const UPGRADES = [
     name: 'PIERCING LANCE',
     tag: 'TECH',
     color: '#00f5a0',
-    desc: 'More orbs in your volley pierce straight through monoliths.',
+    desc: 'More balls per shot pierce straight through blocks.',
     maxStacks: 4,
     apply: (mods) => { mods.pierceLevel += 1; }
   },
@@ -49,7 +49,7 @@ export const UPGRADES = [
     name: 'CRYO PULSE',
     tag: 'CONTROL',
     color: '#7dd3fc',
-    desc: 'Hits chill monoliths, slowing their inward advance by 50%.',
+    desc: 'Hits chill blocks, slowing their inward advance by 50%.',
     maxStacks: 2,
     apply: (mods) => { mods.cryoPower += 0.5; }
   },
@@ -76,7 +76,7 @@ export const UPGRADES = [
     name: 'XP HARVESTER',
     tag: 'UTILITY',
     color: '#00f5a0',
-    desc: '+30% XP gained from shattered monoliths.',
+    desc: '+30% XP gained from shattered blocks.',
     maxStacks: 4,
     apply: (mods) => { mods.xpMult += 0.30; }
   },

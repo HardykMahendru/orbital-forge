@@ -29,7 +29,7 @@ export function createBlock(laneIndex, radialDist, type, baseHp) {
 
 export function generateWave(waveNum, existingBlocks, rng = Math.random) {
   const spawned = [];
-  const baseHp = Math.round(18 + waveNum * 11 + Math.pow(waveNum, 1.35) * 3.5);
+  const baseHp = waveNum === 1 ? 18 : Math.round(18 + waveNum * 11 + Math.pow(waveNum, 1.35) * 3.5);
   const isBossWave = waveNum % 5 === 0;
 
   const freeLanes = [];

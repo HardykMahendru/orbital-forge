@@ -64,6 +64,7 @@ export class GameScene extends Phaser.Scene {
     this.createModalOverlay();
     this.setupInput();
     this.applyCameraLayout();
+    this.initOnboardingOverlay();
 
     this.scale.on('resize', this.applyCameraLayout, this);
     this.events.once('shutdown', () => {
@@ -871,7 +872,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.modalDynamic.removeAll(true);
-    const title = this.add.text(0, -210, `CORE UPGRADE • LEVEL ${this.level}`, {
+    const title = this.add.text(0, -210, `CHOOSE 1 POWER-UP • LEVEL ${this.level}`, {
       fontSize: '26px',
       fontStyle: 'bold',
       color: '#00f0ff',
@@ -1322,4 +1323,109 @@ export class GameScene extends Phaser.Scene {
     cam.setZoom(Math.max(0.25, zoom));
     cam.centerOn(0, 0);
   }
+
+  initOnboardingOverlay() {
+    const cam = this.cameras.main;
+    const container = this.add.container(0, 0).setDepth(45);
+    let dismissed = false;
+    let startWx = 0;
+    let startWy = 0;
+    let tracking = false;
+
+    const coreBadge = this.add.text(0, -58, "PROTECT CORE", {
+      fontSize: "15px", fontStyle: "bold", color: "#ffb703",
+      backgroundColor: "#070b14cc", padding: { x: 8, y: 4 }
+    }).setOrigin(0.5);
+
+    const blockBadge = this.add.text(0, -245, "▼ BREAK BLOCKS BEFORE THEY REACH CENTER ▼", {
+      fontSize: "14px", fontStyle: "bold", color: "#38bdf8",
+      backgroundColor: "#070b14cc", padding: { x: 8, y: 4 }
+    }).setOrigin(0.5);
+
+    const dragLabel = this.add.text(0, 232, "DRAG BACK & RELEASE TO SHOOT", {
+      fontSize: "16px", fontStyle: "bold", color: "#00f0ff",
+      backgroundColor: "#070b14dd", padding: { x: 10, y: 5 }
+    }).setOrigin(0.5);
+
+    const handDot = this.add.circle(0, 125, 13, 0x00f0ff, 0.9);
+    const arrowG = this.add.graphics();
+    arrowG.lineStyle(3, 0x00f0ff, 0.75);
+    arrowG.lineBetween(0, 110, 0, 45);
+    arrowG.lineBetween(-10, 60, 0, 45);
+    arrowG.lineBetween(10, 60, 0, 45);
+
+    container.add([arrowG, handDot, coreBadge, blockBadge, dragLabel]);
+
+    const handTween = this.tweens.add({
+      targets: handDot,
+      y: 198,
+      alpha: 0.35,
+      duration: 950,
+      repeat: -1,
+      yoyo: false,
+      ease: "Cubic.easeOut"
+    });
+
+    const tapToast = this.add.text(0, 0, "Pull back like a slingshot!", {
+      fontSize: "16px", fontStyle: "bold", color: "#ffffff",
+      backgroundColor: "#ff2a85ee", padding: { x: 10, y: 6 }
+    }).setOrigin(0.5).setDepth(46).setAlpha(0);
+
+    let toastTween = null;
+
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      handTween.stop();
+      this.tweens.add({
+        targets: container,
+        alpha: 0,
+        duration: 280,
+        onComplete: () => container.destroy()
+      });
+    };
+
+    const onDown = (p) => {
+      if (dismissed || this.phase !== "AIMING") return;
+      const w = cam.getWorldPoint(p.x, p.y);
+      startWx = w.x;
+      startWy = w.y;
+      tracking = true;
+    };
+
+    const onUp = (p) => {
+      if (!tracking) return;
+      tracking = false;
+      if (dismissed || this.phase !== "AIMING") return;
+      const w = cam.getWorldPoint(p.x, p.y);
+      const pullDist = Math.hypot(w.x - startWx, w.y - startWy);
+      if (pullDist >= 24) {
+        dismiss();
+      } else if (Math.hypot(w.x, w.y) < 350) {
+        tapToast.setPosition(
+          Math.max(-230, Math.min(230, w.x)),
+          Math.max(-280, Math.min(280, w.y - 45))
+        );
+        tapToast.setAlpha(1);
+        if (toastTween) toastTween.stop();
+        toastTween = this.tweens.add({
+          targets: tapToast,
+          alpha: 0,
+          y: tapToast.y - 18,
+          duration: 1300,
+          delay: 350
+        });
+      }
+    };
+
+    this.input.on("pointerdown", onDown);
+    this.input.on("pointerup", onUp);
+    this.events.once("shutdown", () => {
+      handTween.stop();
+      if (toastTween) toastTween.stop();
+      this.input.off("pointerdown", onDown);
+      this.input.off("pointerup", onUp);
+    });
+  }
+
 }
