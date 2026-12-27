@@ -1120,7 +1120,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   redrawBlocks() {
-    this.blockGraphics.clear();
+    const g = this.blockGraphics;
+    g.clear();
+
     for (const b of this.blocks) {
       if (b.hp <= 0) continue;
       const style = BLOCK_STYLES[b.type];
@@ -1129,92 +1131,151 @@ export class GameScene extends Phaser.Scene {
       const fy = -b.y / dist;
       const rx = -fy;
       const ry = fx;
-      const w = b.halfW;
-      const h = b.halfH;
+
+      // Balanced radius prevents squashed/clanky wide-box proportions
+      const R = (b.halfW + b.halfH) * 0.62;
       const pt = (s, f) => ({
-        x: b.x + s * w * rx + f * h * fx,
-        y: b.y + s * w * ry + f * h * fy
+        x: b.x + s * R * rx + f * R * fx,
+        y: b.y + s * R * ry + f * R * fy
       });
 
-      const strokeColor = b.chilled ? COLORS.ICE_CRYO : style.stroke;
-      const fillColor = b.flashTimer > 0 ? COLORS.WHITE : style.fill;
-      let hull;
+      const stroke = b.chilled ? COLORS.ICE_CRYO : style.stroke;
+      const coreFill = b.flashTimer > 0 ? COLORS.WHITE : 0x09111f;
+      const wingFill = b.flashTimer > 0 ? COLORS.WHITE : style.fill;
+      const drawPoly = (pts, fill, alpha = 0.95, lineW = 2) => {
+        g.fillStyle(fill, alpha);
+        g.fillPoints(pts, true);
+        g.lineStyle(lineW + 3.5, stroke, 0.14);
+        g.strokePoints(pts, true, true);
+        g.lineStyle(lineW, stroke, 0.95);
+        g.strokePoints(pts, true, true);
+      };
+
+      const drawAngryEyes = (eyeColor, size = 1) => {
+        const lEye = [
+          pt(-0.56, 0.56),
+          pt(-0.22, 0.44),
+          pt(-0.48, 0.68)
+        ];
+        const rEye = [
+          pt(0.56, 0.56),
+          pt(0.22, 0.44),
+          pt(0.48, 0.68)
+        ];
+        g.fillStyle(eyeColor, 1);
+        g.fillPoints(lEye, true);
+        g.fillPoints(rEye, true);
+        if (size > 1) {
+          const gL = pt(-0.38, 0.56), gR = pt(0.38, 0.56);
+          g.fillStyle(COLORS.WHITE, 0.7);
+          g.fillCircle(gL.x, gL.y, 1.6 * size);
+          g.fillCircle(gR.x, gR.y, 1.6 * size);
+        }
+      };
 
       if (b.type === "ARMORED") {
-        hull = [
-          pt(-0.85, 1.28), pt(-0.35, 0.85), pt(0.35, 0.85), pt(0.85, 1.28),
-          pt(1.16, 0.35), pt(1.06, -0.82), pt(0.45, -1.05),
-          pt(-0.45, -1.05), pt(-1.06, -0.82), pt(-1.16, 0.35)
-        ];
+        // Heavy Oni Mech: thick side pauldrons + curved bull horns + glowing amber visor
+        const leftWing = [pt(-0.75, 0.35), pt(-1.26, -0.15), pt(-1.05, -0.82), pt(-0.55, -0.58)];
+        const rightWing = [pt(0.75, 0.35), pt(1.26, -0.15), pt(1.05, -0.82), pt(0.55, -0.58)];
+        const leftHorn = [pt(-0.52, 0.62), pt(-0.92, 0.92), pt(-0.58, 1.24), pt(-0.28, 0.78)];
+        const rightHorn = [pt(0.52, 0.62), pt(0.92, 0.92), pt(0.58, 1.24), pt(0.28, 0.78)];
+        drawPoly(leftWing, wingFill, 0.95, 2);
+        drawPoly(rightWing, wingFill, 0.95, 2);
+        drawPoly(leftHorn, COLORS.AMBER_HOT, 0.9, 1.8);
+        drawPoly(rightHorn, COLORS.AMBER_HOT, 0.9, 1.8);
+
+        g.fillStyle(coreFill, 0.98);
+        g.fillCircle(b.x, b.y, R * 0.84);
+        g.lineStyle(6, stroke, 0.16);
+        g.strokeCircle(b.x, b.y, R * 0.84);
+        g.lineStyle(2.6, stroke, 1);
+        g.strokeCircle(b.x, b.y, R * 0.84);
+
+        // Glowing armored brow visor
+        const visor = [pt(-0.58, 0.62), pt(0, 0.45), pt(0.58, 0.62), pt(0.45, 0.74), pt(0, 0.58), pt(-0.45, 0.74)];
+        g.fillStyle(COLORS.AMBER_HOT, 1);
+        g.fillPoints(visor, true);
       } else if (b.type === "SPLITTER") {
-        hull = [
-          pt(-0.62, 1.25), pt(0, 0.72), pt(0.62, 1.25),
-          pt(0.75, 0.45), pt(1.28, 0.0), pt(0.75, -0.45),
-          pt(0.88, -1.08), pt(0, -0.7), pt(-0.88, -1.08),
-          pt(-0.75, -0.45), pt(-1.28, 0.0), pt(-0.75, 0.45)
+        // Venom Arachnid: sleek dark orb + 4 sharp scythe legs + magenta compound eyes
+        const legs = [
+          [pt(-0.55, 0.25), pt(-1.22, 0.58), pt(-0.95, 0.98), pt(-0.42, 0.52)],
+          [pt(0.55, 0.25), pt(1.22, 0.58), pt(0.95, 0.98), pt(0.42, 0.52)],
+          [pt(-0.58, -0.22), pt(-1.24, -0.45), pt(-0.92, -0.92), pt(-0.38, -0.52)],
+          [pt(0.58, -0.22), pt(1.24, -0.45), pt(0.92, -0.92), pt(0.38, -0.52)]
         ];
+        legs.forEach((leg) => drawPoly(leg, wingFill, 0.92, 1.8));
+
+        g.fillStyle(coreFill, 0.98);
+        g.fillCircle(b.x, b.y, R * 0.74);
+        g.lineStyle(6, stroke, 0.18);
+        g.strokeCircle(b.x, b.y, R * 0.74);
+        g.lineStyle(2.2, stroke, 1);
+        g.strokeCircle(b.x, b.y, R * 0.74);
+
+        drawAngryEyes(COLORS.MAGENTA_HAZARD, 1.1);
+        const sL = pt(-0.98, 0.04), sR = pt(0.98, 0.04);
+        g.fillStyle(COLORS.MAGENTA_HAZARD, 0.9);
+        g.fillCircle(sL.x, sL.y, 2.8);
+        g.fillCircle(sR.x, sR.y, 2.8);
       } else if (b.type === "REPAIR") {
-        hull = [
-          pt(0, 1.15), pt(0.55, 0.55), pt(1.24, -0.05),
-          pt(0.65, -0.88), pt(0, -0.58), pt(-0.65, -0.88),
-          pt(-1.24, -0.05), pt(-0.55, 0.55)
-        ];
+        // Phantom Wraith: dark sphere + detached crescent blades + glowing mint cyclops eye
+        const lBlade = [pt(-0.92, 0.65), pt(-1.26, 0.0), pt(-0.92, -0.78), pt(-0.78, -0.1)];
+        const rBlade = [pt(0.92, 0.65), pt(1.26, 0.0), pt(0.92, -0.78), pt(0.78, -0.1)];
+        drawPoly(lBlade, wingFill, 0.92, 1.8);
+        drawPoly(rBlade, wingFill, 0.92, 1.8);
+
+        g.fillStyle(coreFill, 0.98);
+        g.fillCircle(b.x, b.y, R * 0.76);
+        g.lineStyle(5, COLORS.MINT_SHARD, 0.18);
+        g.strokeCircle(b.x, b.y, R * 0.76);
+        g.lineStyle(2, stroke, 1);
+        g.strokeCircle(b.x, b.y, R * 0.76);
+
+        const eye = pt(0, 0.54);
+        g.fillStyle(COLORS.MINT_SHARD, 1);
+        g.fillCircle(eye.x, eye.y, 4);
+        g.fillStyle(COLORS.WHITE, 0.9);
+        g.fillCircle(eye.x, eye.y, 1.6);
       } else if (b.type === "BOSS") {
-        hull = [
-          pt(-0.78, 1.32), pt(-0.35, 0.92), pt(0, 1.22), pt(0.35, 0.92), pt(0.78, 1.32),
-          pt(1.05, 0.55), pt(1.26, -0.25), pt(0.95, -0.98), pt(0.35, -0.78),
-          pt(0, -1.08), pt(-0.35, -0.78), pt(-0.95, -0.98), pt(-1.26, -0.25), pt(-1.05, 0.55)
-        ];
+        // Overlord Leviathan: sweeping demon wings + massive mandibles + dragon eyes
+        const lWing = [pt(-0.65, 0.45), pt(-1.42, 0.05), pt(-1.25, -0.88), pt(-0.55, -0.45)];
+        const rWing = [pt(0.65, 0.45), pt(1.42, 0.05), pt(1.25, -0.88), pt(0.55, -0.45)];
+        const lHorn = [pt(-0.48, 0.68), pt(-0.85, 1.12), pt(-0.42, 1.38), pt(-0.22, 0.85)];
+        const rHorn = [pt(0.48, 0.68), pt(0.85, 1.12), pt(0.42, 1.38), pt(0.22, 0.85)];
+        drawPoly(lWing, wingFill, 0.95, 2.5);
+        drawPoly(rWing, wingFill, 0.95, 2.5);
+        drawPoly(lHorn, COLORS.MAGENTA_HAZARD, 0.92, 2);
+        drawPoly(rHorn, COLORS.MAGENTA_HAZARD, 0.92, 2);
+
+        g.fillStyle(coreFill, 0.98);
+        g.fillCircle(b.x, b.y, R * 0.88);
+        g.lineStyle(8, stroke, 0.2);
+        g.strokeCircle(b.x, b.y, R * 0.88);
+        g.lineStyle(3.2, stroke, 1);
+        g.strokeCircle(b.x, b.y, R * 0.88);
+        g.lineStyle(1.5, COLORS.CORE_GOLD, 0.55);
+        g.strokeCircle(b.x, b.y, R * 1.05);
+
+        drawAngryEyes(COLORS.CORE_GOLD, 1.45);
       } else {
-        // STANDARD: Horned Void Raider
-        hull = [
-          pt(-0.62, 1.22), pt(0, 0.78), pt(0.62, 1.22),
-          pt(1.08, 0.28), pt(1.14, -0.76), pt(0.42, -0.95),
-          pt(0, -0.58), pt(-0.42, -0.95), pt(-1.14, -0.76), pt(-1.08, 0.28)
-        ];
-      }
+        // STANDARD: Void Viper — sleek dark fighter orb + swept wings + forward horns + crimson eyes
+        const lWing = [pt(-0.58, 0.25), pt(-1.24, -0.32), pt(-0.98, -0.85), pt(-0.45, -0.48)];
+        const rWing = [pt(0.58, 0.25), pt(1.24, -0.32), pt(0.98, -0.85), pt(0.45, -0.48)];
+        const lHorn = [pt(-0.42, 0.66), pt(-0.62, 1.16), pt(-0.18, 0.78)];
+        const rHorn = [pt(0.42, 0.66), pt(0.62, 1.16), pt(0.18, 0.78)];
+        drawPoly(lWing, wingFill, 0.94, 1.8);
+        drawPoly(rWing, wingFill, 0.94, 1.8);
+        drawPoly(lHorn, wingFill, 0.95, 1.8);
+        drawPoly(rHorn, wingFill, 0.95, 1.8);
 
-      this.blockGraphics.fillStyle(fillColor, 0.95);
-      this.blockGraphics.fillPoints(hull, true);
-      this.blockGraphics.lineStyle(b.type === "BOSS" ? 3.5 : 2.2, strokeColor, 1);
-      this.blockGraphics.strokePoints(hull, true, true);
+        g.fillStyle(coreFill, 0.98);
+        g.fillCircle(b.x, b.y, R * 0.76);
+        g.lineStyle(5.5, stroke, 0.16);
+        g.strokeCircle(b.x, b.y, R * 0.76);
+        g.lineStyle(2.1, stroke, 1);
+        g.strokeCircle(b.x, b.y, R * 0.76);
 
-      // Menacing villain accents (kept off center so HP number stays 100% readable)
-      if (b.type === "STANDARD") {
-        const eL = pt(-0.52, 0.52);
-        const eR = pt(0.52, 0.52);
-        this.blockGraphics.fillStyle(COLORS.MAGENTA_HAZARD, 0.95);
-        this.blockGraphics.fillCircle(eL.x, eL.y, 2.4);
-        this.blockGraphics.fillCircle(eR.x, eR.y, 2.4);
-      } else if (b.type === "ARMORED") {
-        const pL1 = pt(-1.0, 0.65), pL2 = pt(-0.92, -0.65);
-        const pR1 = pt(1.0, 0.65), pR2 = pt(0.92, -0.65);
-        this.blockGraphics.lineStyle(3, COLORS.AMBER_HOT, 0.85);
-        this.blockGraphics.lineBetween(pL1.x, pL1.y, pL2.x, pL2.y);
-        this.blockGraphics.lineBetween(pR1.x, pR1.y, pR2.x, pR2.y);
-        const eL = pt(-0.45, 0.65), eR = pt(0.45, 0.65);
-        this.blockGraphics.fillStyle(COLORS.AMBER_HOT, 1);
-        this.blockGraphics.fillCircle(eL.x, eL.y, 2.6);
-        this.blockGraphics.fillCircle(eR.x, eR.y, 2.6);
-      } else if (b.type === "SPLITTER") {
-        const cL = pt(-0.66, 0.0), cR = pt(0.66, 0.0);
-        this.blockGraphics.fillStyle(COLORS.MAGENTA_HAZARD, 0.95);
-        this.blockGraphics.fillCircle(cL.x, cL.y, 3.2);
-        this.blockGraphics.fillCircle(cR.x, cR.y, 3.2);
-      } else if (b.type === "REPAIR") {
-        const nL = pt(-0.9, -0.05), nR = pt(0.9, -0.05);
-        this.blockGraphics.fillStyle(COLORS.MINT_SHARD, 0.95);
-        this.blockGraphics.fillCircle(nL.x, nL.y, 2.8);
-        this.blockGraphics.fillCircle(nR.x, nR.y, 2.8);
-        this.blockGraphics.lineStyle(1.4, COLORS.VIOLET_EPIC, 0.65);
-        this.blockGraphics.strokeCircle(b.x, b.y, Math.max(w, h) * 0.92);
-      } else if (b.type === "BOSS") {
-        const eL = pt(-0.64, 0.45), eR = pt(0.64, 0.45);
-        this.blockGraphics.fillStyle(COLORS.CORE_GOLD, 1);
-        this.blockGraphics.fillCircle(eL.x, eL.y, 4);
-        this.blockGraphics.fillCircle(eR.x, eR.y, 4);
-        this.blockGraphics.lineStyle(2, COLORS.CORE_GOLD, 0.65);
-        this.blockGraphics.strokeCircle(b.x, b.y, Math.max(w, h) * 0.85);
+        drawAngryEyes(COLORS.MAGENTA_HAZARD, 1);
       }
     }
   }
