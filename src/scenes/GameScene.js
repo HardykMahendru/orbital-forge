@@ -322,7 +322,7 @@ export class GameScene extends Phaser.Scene {
     this.xpBarBg = this.add.rectangle(0, ARENA.OUTER_RADIUS + 26, 460, 12, 0x0f1b33)
       .setStrokeStyle(1, COLORS.SLATE_LINE)
       .setDepth(35);
-    this.xpBarFill = this.add.rectangle(-230, ARENA.OUTER_RADIUS + 26, 0, 10, COLORS.MINT_SHARD)
+    this.xpBarFill = this.add.rectangle(-230, ARENA.OUTER_RADIUS + 26, 460, 10, COLORS.MINT_SHARD)
       .setOrigin(0, 0.5)
       .setDepth(36);
 
@@ -372,7 +372,7 @@ export class GameScene extends Phaser.Scene {
     this.muteHudBtn.setColor(save.settings.muted ? '#ff2a85' : '#00f5a0');
 
     const xpRatio = Math.min(1, this.xp / this.xpNext);
-    this.xpBarFill.displayWidth = 460 * xpRatio;
+    this.xpBarFill.setScale(Math.max(0, Math.min(1, xpRatio)), 1);
 
     if (this.phase === 'AIMING') {
       this.actionBtn.setText(`ORBS: ${this.mods.orbCount}  •  DMG: ${Math.round(PHYSICS.BASE_ORB_DAMAGE * this.mods.damageMult)}  •  DRAG TO FIRE`);
