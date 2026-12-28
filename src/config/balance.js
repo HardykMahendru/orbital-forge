@@ -1,6 +1,9 @@
 export const BALANCE = {
   // Wave HP scaling (tune here without touching engine code)
   WAVE1_HP: 18,
+  INITIAL_XP_NEXT: 24,
+  XP_LEVEL_MULT: 1.28,
+  XP_LEVEL_ADD: 18,
   HP_BASE: 16,
   HP_LINEAR: 9,
   HP_POWER_COEFF: 2.4,

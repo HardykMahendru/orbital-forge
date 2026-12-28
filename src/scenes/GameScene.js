@@ -143,7 +143,7 @@ export class GameScene extends Phaser.Scene {
 
     this.level = 1;
     this.xp = 0;
-    this.xpNext = 45;
+    this.xpNext = BALANCE.INITIAL_XP_NEXT;
     this.pendingDrafts = 0;
 
     this.mods = {
@@ -853,7 +853,7 @@ export class GameScene extends Phaser.Scene {
     while (this.xp >= this.xpNext) {
       this.xp -= this.xpNext;
       this.level += 1;
-      this.xpNext = Math.round(this.xpNext * 1.28 + 18);
+      this.xpNext = Math.round(this.xpNext * BALANCE.XP_LEVEL_MULT + BALANCE.XP_LEVEL_ADD);
       this.pendingDrafts += 1;
     }
   }
@@ -882,6 +882,7 @@ export class GameScene extends Phaser.Scene {
     }).setOrigin(0.5);
     this.modalDynamic.add(title);
 
+    const draftOpenedAt = this.time.now;
     choices.forEach((upg, idx) => {
       const cy = -80 + idx * 124;
       const cardContainer = this.add.container(0, cy).setScale(0.88).setAlpha(0);
@@ -910,8 +911,9 @@ export class GameScene extends Phaser.Scene {
       }).setOrigin(0, 0.5);
 
       const desc = this.add.text(-216, 27, upg.desc, {
-        fontSize: '18px',
-        color: '#cbd5e1'
+        fontSize: '17px',
+        color: '#cbd5e1',
+        wordWrap: { width: 432 }
       }).setOrigin(0, 0.5);
 
       card.on('pointerover', () => {
@@ -924,6 +926,7 @@ export class GameScene extends Phaser.Scene {
       });
       card.on('pointerdown', (p, lx, ly, e) => {
         e.stopPropagation();
+        if (this.time.now - draftOpenedAt < 500) return;
         AudioSystem.playClick();
         this.mods.stacks[upg.id] = stackNow + 1;
         upg.apply(this.mods, this);
