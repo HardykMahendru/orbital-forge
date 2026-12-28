@@ -693,7 +693,7 @@ export class GameScene extends Phaser.Scene {
       fontSize: b.type === 'BOSS' ? '16px' : '13px',
       fontStyle: 'bold',
       color: '#ffffff'
-    }).setOrigin(0.5).setDepth(11);
+    }).setOrigin(0.5).setDepth(11).setVisible(b.type === 'BOSS');
   }
 
   spawnShockwave(x, y, color, maxScale = 2.2) {
