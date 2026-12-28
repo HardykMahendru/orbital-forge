@@ -91,6 +91,17 @@ export const UPGRADES = [
   }
 ];
 
+  ,{
+    id: 'prism_bounce',
+    name: 'PRISM SPLIT',
+    tag: 'CHAOS',
+    color: '#f472b6',
+    desc: 'Every 3rd wall bounce splits each ball into a twin charged ball!',
+    maxStacks: 2,
+    apply: (mods) => { mods.prismSplit = (mods.prismSplit || 0) + 1; }
+  }
+];
+
 export function rollUpgradeChoices(mods, count = 3, rng = Math.random) {
   const available = UPGRADES.filter((u) => (mods.stacks[u.id] || 0) < u.maxStacks);
   const pool = [...available];

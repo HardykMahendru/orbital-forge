@@ -167,10 +167,13 @@ class ProceduralAudio {
     osc.stop(t + 0.17);
   }
 
-  playWallHit() {
+  playWallHit(bounceCount = 1) {
     const ctx = this.ensureContext();
-    if (!ctx || !this.canTrigger('wall', 30)) return;
-    this.scheduleTone(980, ctx.currentTime, 0.045, 'triangle', 0.06, this.sfxGain, 1800);
+    if (!ctx || !this.canTrigger('wall', 22)) return;
+    const idx = Math.min(PENTATONIC.length - 1, Math.max(0, bounceCount - 1));
+    const freq = PENTATONIC[idx] * 2;
+    const vol = Math.min(0.115, 0.06 + idx * 0.008);
+    this.scheduleTone(freq, ctx.currentTime, 0.065, 'triangle', vol, this.sfxGain, 2600);
   }
 
   playBlockHit(comboIndex = 0, isCrit = false) {
