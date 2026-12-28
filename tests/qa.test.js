@@ -64,3 +64,12 @@ test('Boss picks empty/furthest-inward lane to avoid overlapping existing enemie
   assert.ok(boss);
   assert.equal(boss.lane, 7);
 });
+
+test('SaveSystem.syncLiveProgress updates highScore and bestWave mid-run', () => {
+  const d = SaveSystem.load();
+  const prevScore = d.highScore;
+  const prevWave = d.bestWave;
+  SaveSystem.syncLiveProgress({ score: prevScore + 1000, wave: prevWave + 5 });
+  assert.equal(SaveSystem.get().highScore, prevScore + 1000);
+  assert.equal(SaveSystem.get().bestWave, prevWave + 5);
+});

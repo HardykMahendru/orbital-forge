@@ -118,6 +118,24 @@ export const SaveSystem = {
     return ach;
   },
 
+  syncLiveProgress({ score, wave, mode = 'standard' }) {
+    const d = this.get();
+    let changed = false;
+    if (score > d.highScore) { d.highScore = score; changed = true; }
+    if (wave > d.bestWave) { d.bestWave = wave; changed = true; }
+    if (mode === 'daily') {
+      const today = getTodayKey();
+      if (d.dailyBest.date !== today) {
+        d.dailyBest = { date: today, score, wave };
+        changed = true;
+      } else {
+        if (score > d.dailyBest.score) { d.dailyBest.score = score; changed = true; }
+        if (wave > d.dailyBest.wave) { d.dailyBest.wave = wave; changed = true; }
+      }
+    }
+    if (changed) this.save();
+  },
+
   recordRun({ score, wave, kills, shardsEarned, mode = 'standard', cards = [], prismSplitWave = null }) {
     const d = this.get();
     d.runsPlayed += 1;

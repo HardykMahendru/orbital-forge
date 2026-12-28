@@ -685,6 +685,7 @@ export class GameScene extends Phaser.Scene {
       this.spawnFloatingText(0, -ARENA.OUTER_RADIUS + 36, `WARNING: TITAN BOSS WAVE ${this.wave}`, '#ffb703');
     }
 
+    SaveSystem.syncLiveProgress({ score: this.score, wave: this.wave, mode: this.runMode });
     this.checkAchievements();
     this.redrawBlocks();
     this.refreshHUD();
@@ -1024,6 +1025,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   exitToMenu() {
+    if (!this.runRecorded && (this.score > 0 || this.wave > 1)) {
+      this.runRecorded = true;
+      SaveSystem.recordRun({
+        score: this.score,
+        wave: this.wave,
+        kills: this.kills,
+        shardsEarned: this.starShards,
+        mode: this.runMode,
+        cards: this.pickedCards || [],
+        prismSplitWave: this.prismSplitWave ?? null
+      });
+    }
     this.cameras.main.fadeOut(200, 7, 11, 20);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       this.scene.start('MenuScene');

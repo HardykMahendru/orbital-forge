@@ -1,4 +1,4 @@
-export const GAME_VERSION = 'v1.1.5';
+export const GAME_VERSION = 'v1.1.6';
 
 export const COLORS = {
   BG_DEEP: 0x070b14,
