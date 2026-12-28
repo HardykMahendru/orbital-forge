@@ -1,5 +1,6 @@
 import { PlatformAdapter } from '../platform/PlatformAdapter.js';
 import { BLUEPRINTS, ORB_SKINS, ACHIEVEMENTS, getBlueprintCost, getTodayKey } from '../config/meta.js';
+import { GAME_VERSION } from '../config/constants.js';
 
 const DEFAULT_SAVE = {
   highScore: 0,
@@ -11,6 +12,7 @@ const DEFAULT_SAVE = {
   unlockedSkins: ['cyan'],
   equippedSkin: 'cyan',
   achievements: [],
+  runHistory: [],
   dailyBest: {
     date: '',
     score: 0,
@@ -35,6 +37,7 @@ export const SaveSystem = {
       blueprints: { ...(raw?.blueprints || {}) },
       unlockedSkins: Array.isArray(raw?.unlockedSkins) ? [...new Set(['cyan', ...raw.unlockedSkins])] : ['cyan'],
       achievements: Array.isArray(raw?.achievements) ? [...raw.achievements] : [],
+      runHistory: Array.isArray(raw?.runHistory) ? [...raw.runHistory] : [],
       dailyBest: {
         ...DEFAULT_SAVE.dailyBest,
         ...(raw?.dailyBest || {})
@@ -115,13 +118,26 @@ export const SaveSystem = {
     return ach;
   },
 
-  recordRun({ score, wave, kills, shardsEarned, mode = 'standard' }) {
+  recordRun({ score, wave, kills, shardsEarned, mode = 'standard', cards = [], prismSplitWave = null }) {
     const d = this.get();
     d.runsPlayed += 1;
     d.totalKills += kills;
     d.starShards += shardsEarned;
     if (score > d.highScore) d.highScore = score;
     if (wave > d.bestWave) d.bestWave = wave;
+
+    d.runHistory.push({
+      wave,
+      score,
+      cards,
+      prismSplitWave,
+      mode,
+      version: GAME_VERSION,
+      ts: Date.now()
+    });
+    if (d.runHistory.length > 30) {
+      d.runHistory.shift();
+    }
 
     if (mode === 'daily') {
       const today = getTodayKey();

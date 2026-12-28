@@ -1,3 +1,5 @@
+export const GAME_VERSION = 'v1.1.5';
+
 export const COLORS = {
   BG_DEEP: 0x070b14,
   BG_ARENA: 0x0b1221,

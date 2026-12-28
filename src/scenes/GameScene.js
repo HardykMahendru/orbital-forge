@@ -166,6 +166,8 @@ export class GameScene extends Phaser.Scene {
     this.lightningArcs = [];
     this.activeRings = [];
     this.floatingTexts = [];
+    this.pickedCards = [];
+    this.prismSplitWave = null;
     this.pendingShots = 0;
     this.shotTimerMs = 0;
     this.speedMultiplier = 1;
@@ -929,6 +931,10 @@ export class GameScene extends Phaser.Scene {
         if (this.time.now - draftOpenedAt < 500) return;
         AudioSystem.playClick();
         this.mods.stacks[upg.id] = stackNow + 1;
+        this.pickedCards.push({ id: upg.id, wave: this.wave });
+        if (upg.id === 'prism_bounce' && this.prismSplitWave === null) {
+          this.prismSplitWave = this.wave;
+        }
         upg.apply(this.mods, this);
         this.checkAchievements();
         this.hideModal();
@@ -1037,7 +1043,9 @@ export class GameScene extends Phaser.Scene {
         wave: this.wave,
         kills: this.kills,
         shardsEarned: this.starShards,
-        mode: this.runMode
+        mode: this.runMode,
+        cards: this.pickedCards,
+        prismSplitWave: this.prismSplitWave
       });
     }
 

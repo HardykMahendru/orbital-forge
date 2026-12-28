@@ -1,4 +1,4 @@
-import { COLORS, ARENA } from '../config/constants.js';
+import { COLORS, ARENA, GAME_VERSION } from '../config/constants.js';
 import { getTodayKey } from '../config/meta.js';
 import { buildArenaWalls } from '../physics/OrbPhysics.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
@@ -23,6 +23,12 @@ export class MenuScene extends Phaser.Scene {
     this.createMenuUI();
 
     this.input.keyboard?.once('keydown-ENTER', () => this.launchMode('standard'));
+    this.add.text(385, 405, GAME_VERSION, {
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#64748b'
+    }).setOrigin(1, 0.5).setDepth(20);
+
     this.applyCameraLayout();
     this.scale.on('resize', this.applyCameraLayout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.applyCameraLayout, this));
