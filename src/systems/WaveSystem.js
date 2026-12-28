@@ -49,7 +49,22 @@ export function generateWave(waveNum, existingBlocks, rng = Math.random) {
   }
 
   if (isBossWave && freeLanes.length > 0) {
-    const bossLane = freeLanes.shift();
+    let bestIdx = 0;
+    let bestMaxDist = Infinity;
+    for (let idx = 0; idx < freeLanes.length; idx++) {
+      const lane = freeLanes[idx];
+      let maxDistInLane = 0;
+      for (const b of existingBlocks) {
+        if (b.hp > 0 && b.lane === lane && b.dist > maxDistInLane) {
+          maxDistInLane = b.dist;
+        }
+      }
+      if (maxDistInLane < bestMaxDist) {
+        bestMaxDist = maxDistInLane;
+        bestIdx = idx;
+      }
+    }
+    const bossLane = freeLanes.splice(bestIdx, 1)[0];
     const bossHp = Math.max(BALANCE.BOSS_MIN_HP || 340, Math.round(baseHp * BALANCE.BOSS_HP_MULT));
     spawned.push(createBlock(bossLane, ARENA.SPAWN_RADIUS - 10, 'BOSS', bossHp));
   }

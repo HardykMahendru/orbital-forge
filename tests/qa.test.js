@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateWave, resetBlockIdCounter } from '../src/systems/WaveSystem.js';
+import { createBlock, generateWave, resetBlockIdCounter } from '../src/systems/WaveSystem.js';
 import { createSeededRng } from '../src/config/meta.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { PlatformAdapter } from '../src/platform/PlatformAdapter.js';
@@ -51,4 +51,16 @@ test('PlatformAdapter enforces 3-minute midgame ad cooldown when adsEnabled', ()
 
   PlatformAdapter.adsEnabled = prevAds;
   PlatformAdapter.lastMidgameAt = prevLast;
+});
+
+test('Boss picks empty/furthest-inward lane to avoid overlapping existing enemies', () => {
+  resetBlockIdCounter();
+  const existing = [];
+  for (let lane = 0; lane < ARENA.SIDES; lane++) {
+    if (lane !== 7) existing.push(createBlock(lane, 260, 'ARMORED', 80));
+  }
+  const spawned = generateWave(5, existing, createSeededRng('boss-lane-test'));
+  const boss = spawned.find((b) => b.type === 'BOSS');
+  assert.ok(boss);
+  assert.equal(boss.lane, 7);
 });
