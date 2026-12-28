@@ -88,10 +88,8 @@ export const UPGRADES = [
     desc: '+1 Core Shield charge & repair shockwave readiness.',
     maxStacks: 5,
     apply: (mods, game) => { game.addShield(1); }
-  }
-];
-
-  ,{
+  },
+  {
     id: 'prism_bounce',
     name: 'PRISM SPLIT',
     tag: 'CHAOS',
