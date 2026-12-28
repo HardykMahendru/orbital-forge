@@ -8,7 +8,8 @@ export const BALANCE = {
   HP_LINEAR: 9,
   HP_POWER_COEFF: 2.4,
   HP_POWER_EXP: 1.24,
-  BOSS_HP_MULT: 2.9,
+  BOSS_HP_MULT: 3.4,
+  BOSS_MIN_HP: 340,
 
   // Archetype multipliers & unlock waves
   ARMORED_UNLOCK_WAVE: 3,

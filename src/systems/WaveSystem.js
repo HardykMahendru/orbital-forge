@@ -38,7 +38,7 @@ export function generateWave(waveNum, existingBlocks, rng = Math.random) {
   const freeLanes = [];
   for (let i = 0; i < ARENA.SIDES; i++) {
     const occupied = existingBlocks.some(
-      (b) => b.hp > 0 && b.lane === i && b.dist > ARENA.SPAWN_RADIUS - 36
+      (b) => b.hp > 0 && b.lane === i && b.dist > ARENA.SPAWN_RADIUS - (b.type === 'BOSS' ? 76 : 36)
     );
     if (!occupied) freeLanes.push(i);
   }
@@ -50,7 +50,7 @@ export function generateWave(waveNum, existingBlocks, rng = Math.random) {
 
   if (isBossWave && freeLanes.length > 0) {
     const bossLane = freeLanes.shift();
-    const bossHp = Math.round(baseHp * BALANCE.BOSS_HP_MULT);
+    const bossHp = Math.max(BALANCE.BOSS_MIN_HP || 340, Math.round(baseHp * BALANCE.BOSS_HP_MULT));
     spawned.push(createBlock(bossLane, ARENA.SPAWN_RADIUS - 10, 'BOSS', bossHp));
   }
 

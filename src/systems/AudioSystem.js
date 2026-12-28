@@ -14,6 +14,24 @@ class ProceduralAudio {
     this.bgmStep = 0;
     this.lastPlayed = {};
     this.visibilityBound = false;
+    this.unlockBound = false;
+    this.bindUnlock();
+  }
+
+  bindUnlock() {
+    if (this.unlockBound || typeof window === 'undefined') return;
+    this.unlockBound = true;
+    const unlock = () => {
+      this.ensureContext();
+      if (this.ctx && this.ctx.state === 'running') {
+        window.removeEventListener('pointerdown', unlock, true);
+        window.removeEventListener('touchend', unlock, true);
+        window.removeEventListener('keydown', unlock, true);
+      }
+    };
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('touchend', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true, passive: true });
   }
 
   ensureContext() {

@@ -874,7 +874,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.modalDynamic.removeAll(true);
-    const title = this.add.text(0, -210, `CHOOSE 1 POWER-UP • LEVEL ${this.level}`, {
+    const title = this.add.text(0, -210, `CHOOSE 1 POWER-UP • LEVEL ${this.level - this.pendingDrafts}`, {
       fontSize: '26px',
       fontStyle: 'bold',
       color: '#00f0ff',
@@ -1339,7 +1339,7 @@ export class GameScene extends Phaser.Scene {
           const bounceTint = orb.bounces >= 3 ? COLORS.CORE_GOLD : this.equippedSkin.color;
           this.sparkEmitter.setParticleTint(bounceTint);
           this.sparkEmitter.emitParticleAt(ev.x, ev.y, 3 + Math.min(4, orb.bounces));
-          if (this.mods.prismSplit > 0 && !orb.isMini && orb.bounces > 0 && orb.bounces % 3 === 0 && this.orbs.length < 75) {
+          if (this.mods.prismSplit > 0 && !orb.isMini && orb.bounces > 0 && orb.bounces % 2 === 0 && this.orbs.length < 75) {
             const baseAng = Math.atan2(orb.vy, orb.vx);
             const spd = Math.hypot(orb.vx, orb.vy) || PHYSICS.ORB_SPEED;
             for (let k = 0; k < this.mods.prismSplit; k++) {
